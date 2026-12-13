@@ -1,0 +1,291 @@
+---
+import Icon from '../components/Icon.astro';
+import {
+  getTodayDateForZone,
+  LOCALE_MAP,
+  ROUTE_LOCALES,
+  SITE_URL,
+  UI_STRINGS,
+  type RouteLocale,
+} from '../lib/i18n';
+import { buildCanonicalUrl, buildHreflangs } from '../lib/seo';
+import '../styles/tokens.css';
+import '../styles/motion.css';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description: string;
+  locale: RouteLocale;
+  activeNav: 'today' | 'archive' | 'favorites';
+  pagePathSuffix?: string;
+  dayNumber?: string;
+  ogDate?: string;
+  keywords?: string;
+  ogType?: 'website' | 'article';
+  noindex?: boolean;
+  jsonLd?: Record<string, unknown>;
+}
+
+const {
+  title,
+  description,
+  locale,
+  activeNav,
+  pagePathSuffix = '',
+  dayNumber,
+  ogDate,
+  keywords,
+  ogType = 'website',
+  noindex = false,
+  jsonLd,
+} = Astro.props;
+
+const cfg = LOCALE_MAP[locale];
+const ui = UI_STRINGS[locale];
+const suffix = pagePathSuffix ? `/${pagePathSuffix.replace(/^\/+/, '')}` : '/';
+const badgeDay = dayNumber ?? getTodayDateForZone(cfg.timeZone).slice(-2);
+const ogImageUrl = ogDate
+  ? `${SITE_URL}/api/og.svg?date=${encodeURIComponent(ogDate)}&locale=${encodeURIComponent(cfg.dataLocale)}`
+  : `${SITE_URL}/icons/og-default.png`;
+const canonicalUrl = buildCanonicalUrl(locale, pagePathSuffix);
+const hreflangs = buildHreflangs(pagePathSuffix);
+const alternateOgLocales = ROUTE_LOCALES.filter((loc) => loc !== locale).map(
+  (loc) => LOCALE_MAP[loc].ogLocale
+);
+const isProd = import.meta.env.PROD;
+---
+
+<!doctype html>
+<html lang={cfg.langAttr} data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {keywords && <meta name="keywords" content={keywords} />}
+    <meta
+      name="robots"
+      content={noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large'}
+    />
+    <meta name="application-name" content={cfg.brandName} />
+
+    <link rel="canonical" href={canonicalUrl} />
+    {hreflangs.map((item) => (
+      <link rel="alternate" hreflang={item.hreflang} href={item.href} />
+    ))}
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={cfg.brandName} />
+    <meta property="og:locale" content={cfg.ogLocale} />
+    {alternateOgLocales.map((alt) => (
+      <meta property="og:locale:alternate" content={alt} />
+    ))}
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={title} />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+    <meta name="twitter:image:alt" content={title} />
+
+    <meta name="theme-color" content="#F4F5F7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0D0F14" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+
+    {jsonLd && (
+      <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    )}
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap"
+      rel="stylesheet"
+    />
+
+    <script is:inline>
+      (function () {
+        try {
+          const saved = localStorage.getItem('today:theme');
+          const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          const theme = saved || (prefersDark ? 'dark' : 'light');
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div class="app-frame">
+      <header class="site-header">
+        <div class="site-header-inner">
+          <a href={`/${locale}/`} class="header-brand" title={cfg.brandName}>
+            <span class="header-day-badge" aria-hidden="true">{badgeDay}</span>
+            <span class="header-brand-name">{cfg.brandName}</span>
+          </a>
+
+          <nav class="header-nav" aria-label="Primary">
+            <a
+              href={`/${locale}/`}
+              class="header-nav-link"
+              aria-current={activeNav === 'today' ? 'page' : undefined}
+            >
+              {ui.nav.today}
+            </a>
+            <a href={`/${locale}/#play`} class="header-nav-link">
+              {ui.nav.play}
+            </a>
+            <a
+              href={`/${locale}/archive/`}
+              class="header-nav-link"
+              aria-current={activeNav === 'archive' ? 'page' : undefined}
+            >
+              {ui.nav.archive}
+            </a>
+            <a
+              href={`/${locale}/favorites/`}
+              class="header-nav-link"
+              aria-current={activeNav === 'favorites' ? 'page' : undefined}
+            >
+              {ui.nav.favorites}
+            </a>
+          </nav>
+
+          <div class="header-controls">
+            <div class="header-locales" role="group" aria-label="Language and region">
+              {ROUTE_LOCALES.map((loc, idx) => (
+                <>
+                  {idx > 0 && <span class="header-sep" aria-hidden="true">·</span>}
+                  <a
+                    href={`/${loc}${suffix}`}
+                    class:list={['header-locale-link', { 'is-active': loc === locale }]}
+                    data-set-locale={loc}
+                    hreflang={LOCALE_MAP[loc].langAttr}
+                  >
+                    {LOCALE_MAP[loc].shortLabel.toLowerCase()}
+                  </a>
+                </>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              id="theme-toggle-btn"
+              data-theme-toggle
+              class="icon-btn icon-btn-compact"
+              aria-label={ui.nav.themeToggle}
+              title={ui.nav.themeToggle}
+            >
+              <span class="theme-icon-light"><Icon name="moon" size={16} /></span>
+              <span class="theme-icon-dark"><Icon name="sun" size={16} /></span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div class="app-main">
+        <main class="viewport-canvas">
+          <slot />
+        </main>
+      </div>
+    </div>
+
+    <nav class="mobile-bar" aria-label="Mobile">
+      <a
+        href={`/${locale}/`}
+        class="mobile-bar-item"
+        aria-current={activeNav === 'today' ? 'page' : undefined}
+      >
+        <Icon name="calendar" size={18} />
+        <span>{ui.nav.today}</span>
+      </a>
+      <a href={`/${locale}/#play`} class="mobile-bar-item">
+        <Icon name="gamepad" size={18} />
+        <span>{ui.nav.play}</span>
+      </a>
+      <a
+        href={`/${locale}/archive/`}
+        class="mobile-bar-item"
+        aria-current={activeNav === 'archive' ? 'page' : undefined}
+      >
+        <Icon name="archive" size={18} />
+        <span>{ui.nav.archive}</span>
+      </a>
+      <a
+        href={`/${locale}/favorites/`}
+        class="mobile-bar-item"
+        aria-current={activeNav === 'favorites' ? 'page' : undefined}
+      >
+        <Icon name="bookmark" size={18} />
+        <span>{ui.nav.favorites}</span>
+      </a>
+    </nav>
+
+    <style>
+      [data-theme='light'] .theme-icon-dark,
+      [data-theme='dark'] .theme-icon-light {
+        display: none;
+      }
+      .theme-icon-light,
+      .theme-icon-dark {
+        display: inline-flex;
+      }
+    </style>
+
+    <script is:inline define:vars={{ isProd }}>
+      (function () {
+        // Persist user's explicit locale choice in cookie
+        document.querySelectorAll('[data-set-locale]').forEach((el) => {
+          el.addEventListener('click', () => {
+            const val = el.getAttribute('data-set-locale');
+            if (val) {
+              document.cookie = 'today_locale=' + val + ';path=/;max-age=31536000;SameSite=Lax';
+            }
+          });
+        });
+
+        // Theme toggle (desktop spine #theme-toggle-btn + mobile colophon [data-theme-toggle])
+        document.querySelectorAll('#theme-toggle-btn, [data-theme-toggle]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const cur = document.documentElement.getAttribute('data-theme') || 'light';
+            const next = cur === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            try {
+              localStorage.setItem('today:theme', next);
+            } catch (e) {}
+          });
+        });
+
+        // Register PWA service worker in production; unregister stale SW in dev
+        if ('serviceWorker' in navigator) {
+          if (isProd) {
+            window.addEventListener('load', () => {
+              navigator.serviceWorker.register('/sw.js').catch(() => {});
+            });
+          } else {
+            navigator.serviceWorker.getRegistrations().then((regs) => {
+              regs.forEach((r) => r.unregister());
+            }).catch(() => {});
+            if ('caches' in window) {
+              caches.keys().then((keys) => {
+                keys.forEach((k) => caches.delete(k));
+              }).catch(() => {});
+            }
+          }
+        }
+      })();
+    </script>
+  </body>
+</html>

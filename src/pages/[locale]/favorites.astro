@@ -1,0 +1,341 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import {
+  isRouteLocale,
+  LOCALE_MAP,
+  UI_STRINGS,
+} from '../../lib/i18n';
+import { buildStaticPageSeo } from '../../lib/seo';
+
+const { locale } = Astro.params;
+if (!isRouteLocale(locale)) {
+  return Astro.redirect('/en-us/favorites/', 302);
+}
+
+const cfg = LOCALE_MAP[locale];
+const ui = UI_STRINGS[locale];
+const seo = buildStaticPageSeo(locale, 'favorites');
+---
+
+<Layout
+  title={seo.title}
+  description={seo.description}
+  keywords={seo.keywords}
+  ogType={seo.ogType}
+  noindex={seo.noindex}
+  jsonLd={seo.jsonLd}
+  locale={locale}
+  activeNav="favorites"
+  pagePathSuffix="favorites/"
+>
+  <section class="ledger-page">
+    <header class="ledger-header reveal-block" style="--stagger: 0;">
+      <div>
+        <h1 class="ledger-title">{ui.favorites.title}</h1>
+        <p class="ledger-subtitle">{ui.favorites.subtitle}</p>
+      </div>
+    </header>
+
+    <div
+      id="favorites-filters"
+      class="fav-tabs reveal-block"
+      style="--stagger: 1;"
+      data-all-label={ui.favorites.all}
+      role="tablist"
+      hidden
+    ></div>
+
+    <div
+      id="favorites-root"
+      class="clippings-ledger reveal-block"
+      style="--stagger: 2;"
+      data-empty-text={ui.favorites.empty}
+      data-remove-text={ui.favorites.remove}
+      data-browse-text={ui.favorites.browseToday}
+      data-locale-href={`/${locale}/`}
+    >
+      <div class="ledger-empty">
+        <p class="meta-note">{ui.favorites.empty}</p>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  import { loadFavorites, removeFavorite } from '../../scripts/favorites';
+
+  const root = document.getElementById('favorites-root');
+  const filterBar = document.getElementById('favorites-filters');
+  if (root && filterBar) {
+    const emptyText = root.dataset.emptyText ?? 'No saved items yet';
+    const removeText = root.dataset.removeText ?? 'Remove';
+    const browseText = root.dataset.browseText ?? 'Back to today';
+    const localeHref = root.dataset.localeHref ?? '/';
+    const allLabel = filterBar.dataset.allLabel ?? 'All';
+    let activeCategory = '__all__';
+
+    function render() {
+      const allItems = loadFavorites();
+      const categories = Array.from(new Set(allItems.map((i) => i.category)));
+
+      if (activeCategory !== '__all__' && !categories.includes(activeCategory)) {
+        activeCategory = '__all__';
+      }
+
+      if (categories.length > 1) {
+        filterBar!.hidden = false;
+        filterBar!.innerHTML = '';
+        const makeTab = (key: string, label: string) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.role = 'tab';
+          const isActive = activeCategory === key;
+          btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+          btn.className = `fav-tab${isActive ? ' is-active' : ''}`;
+          btn.textContent = label;
+          btn.addEventListener('click', () => {
+            activeCategory = key;
+            render();
+          });
+          return btn;
+        };
+        filterBar!.appendChild(makeTab('__all__', allLabel));
+        categories.forEach((cat) => filterBar!.appendChild(makeTab(cat, cat)));
+      } else {
+        filterBar!.hidden = true;
+      }
+
+      const items =
+        activeCategory === '__all__'
+          ? allItems
+          : allItems.filter((i) => i.category === activeCategory);
+
+      root!.innerHTML = '';
+
+      if (items.length === 0) {
+        const emptyBox = document.createElement('div');
+        emptyBox.className = 'ledger-empty';
+        const p = document.createElement('p');
+        p.className = 'meta-note';
+        p.textContent = emptyText;
+        const a = document.createElement('a');
+        a.href = localeHref;
+        a.className = 'btn-secondary';
+        a.textContent = browseText;
+        emptyBox.append(p, a);
+        root!.appendChild(emptyBox);
+        return;
+      }
+
+      for (const item of items) {
+        const row = document.createElement('article');
+        row.className = 'clipping-row';
+
+        const metaCol = document.createElement('div');
+        metaCol.className = 'clipping-meta';
+
+        const dateEl = document.createElement('span');
+        dateEl.className = 'tabular clipping-date';
+        dateEl.textContent = item.date;
+
+        const catEl = document.createElement('span');
+        catEl.className = 'clipping-category';
+        catEl.textContent = item.category;
+
+        metaCol.append(dateEl, catEl);
+
+        const contentCol = document.createElement('div');
+        contentCol.className = 'clipping-content';
+
+        const title = document.createElement('h2');
+        title.className = 'clipping-title';
+        title.textContent = item.title;
+        contentCol.appendChild(title);
+
+        if (item.subtitle) {
+          const sub = document.createElement('p');
+          sub.className = 'clipping-subtitle';
+          sub.textContent = item.subtitle;
+          contentCol.appendChild(sub);
+        }
+
+        const body = document.createElement('p');
+        body.className = 'clipping-body';
+        body.textContent = item.body;
+        contentCol.appendChild(body);
+
+        const actionsCol = document.createElement('div');
+        actionsCol.className = 'clipping-actions';
+
+        const [y, m, d] = item.date.split('-');
+        const link = document.createElement('a');
+        link.href = `/${item.routeLocale || 'tr'}/${y}/${m}/${d}/`;
+        link.className = 'source-link';
+        link.textContent = `${item.date} ↗`;
+
+        const rmBtn = document.createElement('button');
+        rmBtn.type = 'button';
+        rmBtn.className = 'clipping-remove';
+        rmBtn.textContent = removeText;
+        rmBtn.addEventListener('click', () => {
+          removeFavorite(item.id);
+          render();
+        });
+
+        actionsCol.append(link, rmBtn);
+
+        row.append(metaCol, contentCol, actionsCol);
+        root!.appendChild(row);
+      }
+    }
+
+    render();
+  }
+</script>
+
+<style>
+  .fav-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 24px;
+    padding-inline: clamp(20px, 4.5vw, 56px);
+    background-color: var(--surface);
+    border-bottom: 1px solid var(--rule-strong);
+  }
+
+  :global(.fav-tab) {
+    height: 44px;
+    padding-inline: 2px;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    transition: color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out);
+  }
+
+  :global(.fav-tab:hover) {
+    color: var(--ink-primary);
+  }
+
+  :global(.fav-tab.is-active) {
+    color: var(--ink-primary);
+    border-bottom-color: var(--accent);
+  }
+
+  .clippings-ledger {
+    display: flex;
+    flex-direction: column;
+  }
+
+  :global(.clipping-row) {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 28px clamp(20px, 4.5vw, 56px);
+    border-bottom: 1px solid var(--rule-light);
+    background-color: var(--bg);
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+
+  :global(.clipping-row:hover) {
+    background-color: var(--surface);
+  }
+
+  @media (min-width: 840px) {
+    :global(.clipping-row) {
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      column-gap: 24px;
+      align-items: start;
+    }
+
+    :global(.clipping-meta) {
+      grid-column: 1 / 3;
+    }
+
+    :global(.clipping-content) {
+      grid-column: 3 / 8;
+    }
+
+    :global(.clipping-actions) {
+      grid-column: 8 / 9;
+      align-items: flex-end;
+    }
+  }
+
+  :global(.clipping-meta) {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  :global(.clipping-date) {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--accent);
+  }
+
+  :global(.clipping-category) {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-muted);
+  }
+
+  :global(.clipping-content) {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  :global(.clipping-title) {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+    color: var(--ink-primary);
+  }
+
+  :global(.clipping-subtitle) {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+
+  :global(.clipping-body) {
+    font-family: var(--font-serif);
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--ink-secondary);
+    max-width: 60ch;
+  }
+
+  :global(.clipping-actions) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+  }
+
+  @media (min-width: 840px) {
+    :global(.clipping-actions) {
+      flex-direction: column;
+      gap: 10px;
+    }
+  }
+
+  :global(.clipping-remove) {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-muted);
+    padding: 4px 0;
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+
+  :global(.clipping-remove:hover) {
+    color: var(--err);
+  }
+</style>

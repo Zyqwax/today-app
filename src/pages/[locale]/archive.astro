@@ -1,0 +1,313 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Icon from '../../components/Icon.astro';
+import { getIndex } from '../../lib/data';
+import { foldSearchText } from '../../lib/almanac-utils';
+import {
+  formatEditorialDate,
+  isRouteLocale,
+  LOCALE_MAP,
+  parseDateParts,
+  UI_STRINGS,
+} from '../../lib/i18n';
+import { buildStaticPageSeo } from '../../lib/seo';
+
+const { locale } = Astro.params;
+if (!isRouteLocale(locale)) {
+  return Astro.redirect('/en-us/archive/', 302);
+}
+
+const cfg = LOCALE_MAP[locale];
+const ui = UI_STRINGS[locale];
+const index = await getIndex();
+const entries = index?.entries ?? [];
+const seo = buildStaticPageSeo(locale, 'archive');
+---
+
+<Layout
+  title={seo.title}
+  description={seo.description}
+  keywords={seo.keywords}
+  ogType={seo.ogType}
+  noindex={seo.noindex}
+  jsonLd={seo.jsonLd}
+  locale={locale}
+  activeNav="archive"
+  pagePathSuffix="archive/"
+>
+  <section class="ledger-page">
+    <header class="ledger-header reveal-block" style="--stagger: 0;">
+      <div>
+        <h1 class="ledger-title">{ui.archive.title}</h1>
+        <p class="ledger-subtitle">{ui.archive.subtitle}</p>
+      </div>
+      <span class="ledger-count">{ui.archive.editionsCount(entries.length)}</span>
+    </header>
+
+    <div class="archive-search-bar reveal-block" style="--stagger: 1;">
+      <span class="archive-search-icon" aria-hidden="true">
+        <Icon name="search" size={16} />
+      </span>
+      <input
+        type="search"
+        id="archive-search-input"
+        class="archive-search-input"
+        placeholder={ui.archive.searchPlaceholder}
+        aria-label={ui.archive.searchPlaceholder}
+      />
+    </div>
+
+    <div id="archive-list" class="archive-ledger reveal-block" style="--stagger: 2;">
+      {entries.map((entry) => {
+        const loc = entry.locales[cfg.dataLocale];
+        const parts = parseDateParts(entry.date);
+        const formatted = formatEditorialDate(entry.date, cfg);
+        const searchBlob = foldSearchText(loc.keywords.join(' '), cfg.dataLocale);
+        return (
+          <a
+            href={`/${locale}/${parts.year}/${parts.month}/${parts.day}/`}
+            class="archive-item"
+            data-search-blob={searchBlob}
+          >
+            <div class="archive-col-date">
+              <span class="tabular archive-date-iso">{entry.date}</span>
+              <span class="archive-date-human">{formatted.full}</span>
+            </div>
+
+            <div class="archive-col-word">
+              <h2 class="archive-word">{loc.word}</h2>
+            </div>
+
+            <div class="archive-col-digest">
+              <p class="archive-digest-line">
+                <span class="archive-digest-label">{ui.sections.idiom}</span>
+                <span>{loc.idiom}</span>
+              </p>
+              <p class="archive-digest-line">
+                <span class="archive-digest-label">{ui.sections.proverb}</span>
+                <span>{loc.proverb}</span>
+              </p>
+            </div>
+
+            <div class="archive-col-meta">
+              <div class="archive-meta-stack">
+                <span class="archive-place">{loc.geography}</span>
+                <span class="archive-author">{loc.quoteAuthor}</span>
+              </div>
+              <span class="archive-arrow" aria-hidden="true">→</span>
+            </div>
+          </a>
+        );
+      })}
+    </div>
+
+    <p id="archive-empty" class="ledger-empty meta-note" hidden>
+      {ui.archive.empty}
+    </p>
+  </section>
+</Layout>
+
+<script define:vars={{ dataLocale: cfg.dataLocale }}>
+  const input = document.getElementById('archive-search-input');
+  const items = Array.from(document.querySelectorAll('.archive-item'));
+  const empty = document.getElementById('archive-empty');
+
+  function fold(str) {
+    return str
+      .toLocaleLowerCase(dataLocale)
+      .replace(/ı/g, 'i')
+      .replace(/ğ/g, 'g')
+      .replace(/ü/g, 'u')
+      .replace(/ş/g, 's')
+      .replace(/ö/g, 'o')
+      .replace(/ç/g, 'c')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+  }
+
+  if (input) {
+    input.addEventListener('input', () => {
+      const q = fold(input.value.trim());
+      let visible = 0;
+      items.forEach((el) => {
+        const blob = el.getAttribute('data-search-blob') || '';
+        const match = !q || blob.includes(q);
+        el.hidden = !match;
+        if (match) visible += 1;
+      });
+      if (empty) empty.hidden = visible > 0;
+    });
+  }
+</script>
+
+<style>
+  .archive-search-bar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 48px;
+    background-color: var(--surface);
+    border-bottom: 1px solid var(--rule-strong);
+  }
+
+  .archive-search-icon {
+    position: absolute;
+    left: clamp(20px, 4.5vw, 56px);
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-muted);
+    pointer-events: none;
+  }
+
+  .archive-search-input {
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: transparent;
+    padding-left: calc(clamp(20px, 4.5vw, 56px) + 28px);
+    padding-right: clamp(20px, 4.5vw, 56px);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    color: var(--ink-primary);
+  }
+
+  .archive-search-input::placeholder {
+    color: var(--ink-muted);
+  }
+
+  .archive-search-input:focus-visible {
+    outline: none;
+    background-color: var(--accent-soft);
+  }
+
+  .archive-ledger {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .archive-item {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 20px clamp(20px, 4.5vw, 56px);
+    border-bottom: 1px solid var(--rule-light);
+    background-color: var(--bg);
+    transition: background-color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out);
+  }
+
+  .archive-item:hover {
+    background-color: var(--surface);
+  }
+
+  @media (min-width: 900px) {
+    .archive-item {
+      grid-template-columns: 128px 220px minmax(0, 1fr) minmax(180px, 220px);
+      align-items: baseline;
+      gap: 24px;
+      padding-block: 20px;
+    }
+  }
+
+  .archive-col-date {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .archive-date-iso {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--accent);
+  }
+
+  .archive-date-human {
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+
+  .archive-col-word {
+    min-width: 0;
+  }
+
+  .archive-word {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: var(--ink-primary);
+  }
+
+  .archive-col-digest {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .archive-digest-line {
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--ink-secondary);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .archive-digest-label {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-muted);
+    flex-shrink: 0;
+  }
+
+  .archive-col-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .archive-meta-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .archive-place {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .archive-author {
+    font-size: 12px;
+    color: var(--ink-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .archive-arrow {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--ink-muted);
+    flex-shrink: 0;
+    transition: transform var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+
+  .archive-item:hover .archive-arrow {
+    color: var(--accent);
+    transform: translateX(3px);
+  }
+</style>

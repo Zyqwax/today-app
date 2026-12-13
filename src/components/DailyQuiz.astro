@@ -1,0 +1,228 @@
+---
+import type { DataLocale, UiStrings } from '../lib/i18n';
+
+interface Props {
+  date: string;
+  locale: DataLocale;
+  question: string;
+  options: [string, string, string, string];
+  correctIndex: number;
+  explanation: string;
+  ui: UiStrings['quiz'];
+}
+
+const { date, locale, question, options, correctIndex, explanation, ui } = Astro.props;
+---
+
+<article
+  class="quiz-stage"
+  data-quiz-root
+  data-date={date}
+  data-locale={locale}
+  data-correct-index={correctIndex}
+  data-msg-correct={ui.correct}
+  data-msg-incorrect={ui.incorrect}
+>
+  <div class="quiz-head">
+    <h3 class="quiz-title">{ui.title}</h3>
+    <div class="quiz-streak-bar tabular" aria-label={ui.streak}>
+      <span class="streak-datum">
+        {ui.streak}: <strong data-quiz-streak>0</strong>
+      </span>
+      <span class="streak-sep" aria-hidden="true">/</span>
+      <span class="streak-datum is-muted">
+        {ui.bestStreak}: <span data-quiz-best>0</span>
+      </span>
+    </div>
+  </div>
+
+  <p class="quiz-question">{question}</p>
+
+  <div class="quiz-options">
+    {options.map((opt, idx) => (
+      <button type="button" class="quiz-option" data-quiz-option={idx}>
+        <span class="quiz-letter tabular">{String.fromCharCode(65 + idx)}</span>
+        <span class="quiz-text">{opt}</span>
+      </button>
+    ))}
+  </div>
+
+  <div class="quiz-feedback" data-quiz-feedback hidden>
+    <p class="quiz-status" data-quiz-status></p>
+    <p class="quiz-explanation">{explanation}</p>
+  </div>
+</article>
+
+<style>
+  .quiz-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+    max-width: 680px;
+  }
+
+  .quiz-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--rule-light);
+  }
+
+  .quiz-title {
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--ink-primary);
+    margin: 0;
+  }
+
+  .quiz-streak-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-secondary);
+  }
+
+  .streak-datum strong {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .streak-datum.is-muted {
+    color: var(--ink-muted);
+  }
+
+  .streak-sep {
+    color: var(--rule-strong);
+  }
+
+  .quiz-question {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: clamp(20px, 2.2vw, 24px);
+    font-weight: 400;
+    line-height: 1.38;
+    max-width: 54ch;
+    color: var(--ink-primary);
+  }
+
+  .quiz-options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .quiz-option {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    text-align: left;
+    min-height: 48px;
+    padding: 10px 14px;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--rule-strong);
+    background-color: var(--surface);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    color: var(--ink-primary);
+    cursor: pointer;
+    transition:
+      border-color var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out),
+      transform var(--dur-fast) var(--ease-out);
+  }
+
+  .quiz-option:hover:not(:disabled) {
+    border-color: var(--ink-primary);
+    background-color: var(--surface-sunk);
+  }
+
+  .quiz-option:active:not(:disabled) {
+    transform: scale(0.995);
+  }
+
+  .quiz-option:disabled {
+    cursor: default;
+  }
+
+  .quiz-letter {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-tile);
+    border: 1px solid var(--rule-light);
+    background-color: var(--surface-sunk);
+    color: var(--ink-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    flex-shrink: 0;
+  }
+
+  .quiz-option.is-correct {
+    border-color: var(--ok);
+    background-color: var(--ok-soft);
+  }
+
+  .quiz-option.is-correct .quiz-letter {
+    border-color: var(--ok);
+    background-color: var(--ok);
+    color: #ffffff;
+  }
+
+  .quiz-option.is-wrong {
+    border-color: var(--err);
+    background-color: var(--err-soft);
+  }
+
+  .quiz-option.is-wrong .quiz-letter {
+    border-color: var(--err);
+    background-color: var(--err);
+    color: #ffffff;
+  }
+
+  .quiz-feedback {
+    padding-top: 16px;
+    border-top: 1px solid var(--rule-strong);
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .quiz-feedback.is-open {
+    display: flex;
+  }
+
+  .quiz-status {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .quiz-status.is-ok {
+    color: var(--ok);
+  }
+
+  .quiz-status.is-err {
+    color: var(--err);
+  }
+
+  .quiz-explanation {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--ink-secondary);
+  }
+</style>

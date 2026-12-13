@@ -1,0 +1,428 @@
+---
+import Icon from './Icon.astro';
+import type { UiStrings } from '../lib/i18n';
+
+interface Props {
+  brand: string;
+  dateLabel: string;
+  dateCode: string;
+  permalinkPath: string;
+  strings: UiStrings['shareModal'];
+}
+
+const { brand, dateLabel, dateCode, permalinkPath, strings } = Astro.props;
+---
+
+<dialog
+  id="share-dialog"
+  class="share-dialog"
+  data-brand={brand}
+  data-date-label={dateLabel}
+  data-date-code={dateCode}
+  data-permalink-path={permalinkPath}
+  data-copy-label={strings.copyLink}
+  data-copied-label={strings.linkCopied}
+  aria-labelledby="share-dialog-title"
+>
+  <div class="share-dialog-panel">
+    <div class="share-dialog-head">
+      <div class="share-dialog-heading">
+        <span class="share-datum-sq" aria-hidden="true"></span>
+        <h2 id="share-dialog-title" class="share-dialog-title">{strings.title}</h2>
+      </div>
+      <button
+        type="button"
+        id="share-close-btn"
+        class="share-close-btn"
+        aria-label={strings.close}
+      >
+        <Icon name="x" size={18} />
+      </button>
+    </div>
+
+    <div class="share-preview-wrap">
+      <canvas id="share-canvas" class="share-canvas"></canvas>
+    </div>
+
+    <!-- Format & Substrate controls -->
+    <div class="share-style-row">
+      <div class="share-seg-group" role="group" aria-label="Format">
+        <button type="button" class="share-seg-btn is-active" data-format-btn="post">
+          {strings.formatPost}
+        </button>
+        <button type="button" class="share-seg-btn" data-format-btn="story">
+          {strings.formatStory}
+        </button>
+      </div>
+
+      <div class="share-seg-group" role="group" aria-label="Paper style">
+        <button type="button" class="share-seg-btn is-active" data-paper-btn="light">
+          <span class="share-swatch share-swatch-chalk" aria-hidden="true"></span>
+          <span>{strings.paperLight}</span>
+        </button>
+        <button type="button" class="share-seg-btn" data-paper-btn="dark">
+          <span class="share-swatch share-swatch-carbon" aria-hidden="true"></span>
+          <span>{strings.paperDark}</span>
+        </button>
+        <button type="button" class="share-seg-btn" data-paper-btn="terracotta">
+          <span class="share-swatch share-swatch-cobalt" aria-hidden="true"></span>
+          <span>{strings.paperTerracotta}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Primary Export Actions -->
+    <div class="share-cta-row">
+      <button type="button" id="share-download-btn" class="share-btn-primary share-grow">
+        <Icon name="download" size={16} />
+        <span>{strings.download}</span>
+      </button>
+      <button type="button" id="share-native-btn" class="share-btn-secondary" hidden>
+        <Icon name="share" size={16} />
+        <span>{strings.nativeShare}</span>
+      </button>
+      <button type="button" id="share-copy-link-btn" class="share-btn-secondary">
+        <Icon name="link" size={16} />
+        <span data-copy-text>{strings.copyLink}</span>
+      </button>
+    </div>
+
+    <!-- Direct Social Auto-Share Links -->
+    <div class="social-share-bar">
+      <span class="social-share-label">{strings.shareOn}</span>
+      <div class="social-links-row">
+        <a
+          id="share-link-x"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="social-link-btn"
+        >
+          X
+        </a>
+        <a
+          id="share-link-wa"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="social-link-btn"
+        >
+          WhatsApp
+        </a>
+        <a
+          id="share-link-tg"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="social-link-btn"
+        >
+          Telegram
+        </a>
+        <a
+          id="share-link-li"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="social-link-btn"
+        >
+          LinkedIn
+        </a>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<style>
+  .share-dialog {
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--rule-strong, var(--border-strong, rgba(15, 17, 21, 0.22)));
+    border-radius: 8px;
+    background-color: var(--surface, #ffffff);
+    color: var(--ink-primary, #0f1115);
+    box-shadow: 0 24px 64px rgba(15, 17, 21, 0.28);
+    width: min(94vw, 520px);
+    max-height: 92dvh;
+    overflow: auto;
+    font-family: var(--font-sans, 'Inter', -apple-system, BlinkMacSystemFont, sans-serif);
+    animation: shareModalIn 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes shareModalIn {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .share-dialog::backdrop {
+    background-color: rgba(13, 15, 20, 0.62);
+    backdrop-filter: blur(4px);
+  }
+
+  .share-dialog-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 20px;
+  }
+
+  .share-dialog-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--rule-light, var(--border, rgba(15, 17, 21, 0.1)));
+  }
+
+  .share-dialog-heading {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .share-datum-sq {
+    width: 8px;
+    height: 8px;
+    background-color: var(--accent, #0047cc);
+    flex-shrink: 0;
+  }
+
+  .share-dialog-title {
+    margin: 0;
+    font-family: var(--font-display, 'Newsreader', Georgia, serif);
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+    color: var(--ink-primary, #0f1115);
+  }
+
+  .share-close-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid var(--rule-light, var(--border, rgba(15, 17, 21, 0.12)));
+    border-radius: 6px;
+    background-color: transparent;
+    color: var(--ink-secondary, #454b54);
+    cursor: pointer;
+    transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+      color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .share-close-btn:hover {
+    background-color: var(--surface-sunk, #eaecef);
+    border-color: var(--rule-strong, var(--border-strong, rgba(15, 17, 21, 0.22)));
+    color: var(--ink-primary, #0f1115);
+  }
+
+  .share-preview-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+    border-radius: 6px;
+    background-color: var(--surface-sunk, #eaecef);
+    border: 1px solid var(--rule-light, var(--border, rgba(15, 17, 21, 0.1)));
+  }
+
+  .share-canvas {
+    width: auto;
+    max-width: 100%;
+    max-height: 340px;
+    height: auto;
+    border-radius: 2px;
+    display: block;
+    box-shadow: 0 8px 24px rgba(15, 17, 21, 0.12);
+  }
+
+  .share-style-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .share-seg-group {
+    display: inline-flex;
+    align-items: stretch;
+    border: 1px solid var(--rule-strong, var(--border-strong, rgba(15, 17, 21, 0.2)));
+    border-radius: 6px;
+    overflow: hidden;
+    background-color: var(--surface-sunk, #eaecef);
+  }
+
+  .share-seg-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 32px;
+    padding-inline: 12px;
+    border: 0;
+    border-right: 1px solid var(--rule-light, var(--border, rgba(15, 17, 21, 0.1)));
+    background-color: transparent;
+    color: var(--ink-secondary, #454b54);
+    font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+      color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .share-seg-btn:last-child {
+    border-right: 0;
+  }
+
+  .share-seg-btn:hover {
+    color: var(--ink-primary, #0f1115);
+    background-color: var(--surface, #ffffff);
+  }
+
+  .share-seg-btn.is-active {
+    background-color: var(--ink-primary, #0f1115);
+    color: var(--surface, #ffffff);
+  }
+
+  .share-swatch {
+    width: 8px;
+    height: 8px;
+    border-radius: 1px;
+    border: 1px solid rgba(15, 17, 21, 0.25);
+    flex-shrink: 0;
+  }
+
+  .share-swatch-chalk {
+    background-color: #f4f5f7;
+  }
+
+  .share-swatch-carbon {
+    background-color: #0d0f14;
+    border-color: rgba(238, 240, 244, 0.35);
+  }
+
+  .share-swatch-cobalt {
+    background-color: #0047cc;
+    border-color: rgba(255, 255, 255, 0.35);
+  }
+
+  .share-cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .share-grow {
+    flex: 1 1 auto;
+  }
+
+  .share-btn-primary,
+  .share-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 40px;
+    padding-inline: 16px;
+    border-radius: 6px;
+    font-family: var(--font-sans, 'Inter', -apple-system, BlinkMacSystemFont, sans-serif);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+      color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .share-btn-primary {
+    border: 1px solid var(--accent, #0047cc);
+    background-color: var(--accent, #0047cc);
+    color: var(--accent-ink, #ffffff);
+  }
+
+  .share-btn-primary:hover {
+    opacity: 0.92;
+  }
+
+  .share-btn-secondary {
+    border: 1px solid var(--rule-strong, var(--border-strong, rgba(15, 17, 21, 0.2)));
+    background-color: transparent;
+    color: var(--ink-primary, #0f1115);
+  }
+
+  .share-btn-secondary:hover {
+    background-color: var(--surface-sunk, #eaecef);
+  }
+
+  .share-btn-primary:active,
+  .share-btn-secondary:active {
+    transform: scale(0.985);
+  }
+
+  .share-btn-secondary[hidden] {
+    display: none;
+  }
+
+  .social-share-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--rule-light, var(--border, rgba(15, 17, 21, 0.1)));
+  }
+
+  .social-share-label {
+    font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);
+    font-size: 12px;
+    color: var(--ink-muted, #68707d);
+  }
+
+  .social-links-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  .social-link-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    padding-inline: 8px;
+    border-radius: 6px;
+    border: 1px solid var(--rule-light, var(--border, rgba(15, 17, 21, 0.14)));
+    background-color: transparent;
+    font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-secondary, #454b54);
+    text-decoration: none;
+    transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+      color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .social-link-btn:hover {
+    background-color: var(--surface-sunk, #eaecef);
+    border-color: var(--rule-strong, var(--border-strong, rgba(15, 17, 21, 0.24)));
+    color: var(--ink-primary, #0f1115);
+  }
+
+  .social-link-btn:active {
+    transform: scale(0.98);
+  }
+</style>

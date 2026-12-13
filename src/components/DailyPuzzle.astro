@@ -1,0 +1,279 @@
+---
+import Icon from './Icon.astro';
+import type { DataLocale, UiStrings } from '../lib/i18n';
+
+interface Props {
+  date: string;
+  locale: DataLocale;
+  type: 'math' | 'logic';
+  title: string;
+  prompt: string;
+  hints: string[];
+  answer: string;
+  acceptedAnswers: string[];
+  explanation: string;
+  ui: UiStrings['puzzle'];
+}
+
+const {
+  date,
+  locale,
+  type,
+  title,
+  prompt,
+  hints,
+  answer,
+  acceptedAnswers,
+  explanation,
+  ui,
+} = Astro.props;
+
+const kickerLabel = type === 'math' ? ui.titleMath : ui.titleLogic;
+---
+
+<article
+  class="puzzle-stage"
+  data-puzzle-root
+  data-date={date}
+  data-locale={locale}
+  data-accepted={JSON.stringify(acceptedAnswers)}
+  data-msg-solved={ui.solved}
+  data-msg-try-again={ui.tryAgain}
+>
+  <div class="puzzle-head">
+    <div class="puzzle-head-title">
+      <span class="puzzle-kind">{kickerLabel}</span>
+      <h3 class="puzzle-title">{title}</h3>
+    </div>
+    <div class="puzzle-actions">
+      <button type="button" class="puzzle-tool-btn" data-puzzle-hint-btn>
+        <Icon name="lightbulb" size={16} />
+        <span>{ui.hint}</span>
+      </button>
+      <button type="button" class="puzzle-tool-btn" data-puzzle-reveal-btn>
+        <span>{ui.reveal}</span>
+      </button>
+    </div>
+  </div>
+
+  <p class="puzzle-prompt">{prompt}</p>
+
+  <form class="puzzle-form" data-puzzle-form>
+    <input
+      type="text"
+      class="puzzle-input tabular"
+      data-puzzle-input
+      placeholder={ui.placeholder}
+      autocomplete="off"
+    />
+    <button type="submit" class="puzzle-submit">
+      <Icon name="check" size={16} />
+      <span>{ui.check}</span>
+    </button>
+  </form>
+
+  <p class="puzzle-status" data-puzzle-status aria-live="polite"></p>
+
+  <ul class="puzzle-hints" data-puzzle-hints hidden>
+    {hints.map((h) => (
+      <li hidden>{h}</li>
+    ))}
+  </ul>
+
+  <div class="puzzle-solution" data-puzzle-solution hidden>
+    <p class="puzzle-answer tabular">{answer}</p>
+    <p class="puzzle-explanation">{explanation}</p>
+  </div>
+</article>
+
+<style>
+  .puzzle-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+    max-width: 680px;
+  }
+
+  .puzzle-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--rule-light);
+  }
+
+  .puzzle-head-title {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .puzzle-kind {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+
+  .puzzle-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--ink-primary);
+  }
+
+  .puzzle-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .puzzle-tool-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding-inline: 12px;
+    border: 1px solid var(--rule-strong);
+    border-radius: var(--radius-control);
+    background-color: transparent;
+    color: var(--ink-secondary);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      color var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out);
+  }
+
+  .puzzle-tool-btn:hover:not(:disabled) {
+    color: var(--ink-primary);
+    background-color: var(--surface-sunk);
+  }
+
+  .puzzle-tool-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  .puzzle-prompt {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 20px;
+    line-height: 1.48;
+    max-width: 56ch;
+    color: var(--ink-primary);
+  }
+
+  .puzzle-form {
+    display: flex;
+    gap: 8px;
+    max-width: 480px;
+  }
+
+  .puzzle-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 44px;
+    padding-inline: 14px;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--rule-strong);
+    background-color: var(--surface);
+    color: var(--ink-primary);
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .puzzle-input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .puzzle-submit {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    height: 44px;
+    padding-inline: 18px;
+    border: 1px solid var(--ink-primary);
+    border-radius: var(--radius-control);
+    background-color: var(--ink-primary);
+    color: var(--bg);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+
+  .puzzle-submit:hover {
+    opacity: 0.88;
+  }
+
+  .puzzle-status {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 500;
+    min-height: 20px;
+  }
+
+  .puzzle-status.is-ok {
+    color: var(--ok);
+  }
+
+  .puzzle-status.is-err {
+    color: var(--err);
+  }
+
+  .puzzle-hints {
+    margin: 0;
+    padding: 12px 0 0 18px;
+    border-top: 1px solid var(--rule-light);
+    list-style: disc;
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    font-family: var(--font-serif);
+    font-size: 15px;
+    color: var(--ink-secondary);
+  }
+
+  .puzzle-hints.is-open {
+    display: flex;
+  }
+
+  .puzzle-solution {
+    padding-top: 16px;
+    border-top: 1px solid var(--rule-strong);
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .puzzle-solution.is-open {
+    display: flex;
+  }
+
+  .puzzle-answer {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--ok);
+  }
+
+  .puzzle-explanation {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--ink-secondary);
+  }
+</style>

@@ -1,0 +1,1637 @@
+---
+import DateMasthead from './DateMasthead.astro';
+import CardActions from './CardActions.astro';
+import Icon from './Icon.astro';
+import WordGame from './WordGame.astro';
+import DailyQuiz from './DailyQuiz.astro';
+import DailyPuzzle from './DailyPuzzle.astro';
+import ShareModal from './ShareModal.astro';
+import {
+  formatEditorialDate,
+  LOCALE_MAP,
+  parseDateParts,
+  UI_STRINGS,
+  type RouteLocale,
+} from '../lib/i18n';
+import { projectEquirectangular } from '../lib/almanac-utils';
+import type { DayEdition } from '../lib/data';
+
+interface Props {
+  edition: DayEdition;
+  locale: RouteLocale;
+}
+
+const { edition, locale } = Astro.props;
+const cfg = LOCALE_MAP[locale];
+const ui = UI_STRINGS[locale];
+const { shared, localized } = edition;
+const formatted = formatEditorialDate(edition.date, cfg);
+const dateParts = parseDateParts(edition.date);
+const editionPermalinkPath = `/${locale}/${dateParts.year}/${dateParts.month}/${dateParts.day}/`;
+
+const sciText = shared.scienceFact.text[cfg.dataLocale];
+const geoText = shared.geography.text[cfg.dataLocale];
+const latDir = shared.geography.coordinates.lat >= 0 ? 'N' : 'S';
+const lngDir = shared.geography.coordinates.lng >= 0 ? 'E' : 'W';
+const coordsLabel = `${Math.abs(shared.geography.coordinates.lat).toFixed(4)}° ${latDir}, ${Math.abs(
+  shared.geography.coordinates.lng
+).toFixed(4)}° ${lngDir}`;
+
+const mapPin = projectEquirectangular(
+  shared.geography.coordinates.lat,
+  shared.geography.coordinates.lng,
+  640,
+  240
+);
+---
+
+<div class="edition-split">
+  <!-- LEFT PANE: Sticky Himekuri Day Monolith -->
+  <DateMasthead
+    date={edition.date}
+    cfg={cfg}
+    locale={locale}
+    status={shared.status}
+    todayHolidays={edition.todayHolidays}
+    upcomingHoliday={edition.upcomingHoliday}
+    prevDate={edition.prevDate}
+    nextDate={edition.nextDate}
+    ui={ui.masthead}
+    sections={ui.sections}
+  />
+
+  <!-- RIGHT PANE: 6 Contrasting Architectural Acts -->
+  <div class="edition-stream">
+    <!-- ACT 1 — Monumental Dictionary Specimen (#card-word) -->
+    <article id="card-word" class="act-word">
+      <div class="swiss-grid">
+        <div class="word-meta-col">
+          <div class="act-rubric">
+            <span class="act-num tabular">01</span>
+            <span class="act-name">{ui.sections.word}</span>
+          </div>
+          <div class="word-specs">
+            <span class="word-pos">{localized.word.partOfSpeech}</span>
+            <span class="word-pron tabular">{localized.word.pronunciation}</span>
+          </div>
+          <a
+            href={localized.word.sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="source-link"
+          >
+            <span>{ui.labels.source}</span>
+            <Icon name="external-link" size={12} />
+          </a>
+        </div>
+
+        <div class="word-stage-col">
+          <div class="word-head-row">
+            <h2 class="word-headword">{localized.word.term}</h2>
+            <CardActions
+              id={`${edition.date}:${cfg.dataLocale}:word`}
+              anchor="card-word"
+              date={edition.date}
+              locale={cfg.dataLocale}
+              routeLocale={locale}
+              category={ui.sections.word}
+              title={localized.word.term}
+              subtitle={`${localized.word.pronunciation} · ${localized.word.partOfSpeech}`}
+              body={localized.word.definition}
+              example={localized.word.example}
+              speakText={`${localized.word.term}. ${localized.word.definition}`}
+              labels={ui.labels}
+            />
+          </div>
+
+          <p class="word-definition">{localized.word.definition}</p>
+
+          <div class="word-example">
+            <span class="mono-label">{ui.labels.example}</span>
+            <p class="word-example-text">“{localized.word.example}”</p>
+          </div>
+
+          <p class="word-origin">
+            <span class="mono-label">{ui.labels.origin}</span>
+            <span>{localized.word.origin}</span>
+          </p>
+        </div>
+      </div>
+    </article>
+
+    <!-- ACT 2 — Full-Bleed Carbon-Ink Quote Poster Slab (#card-quote) -->
+    <article id="card-quote" class="act-quote">
+      <div class="swiss-grid">
+        <div class="quote-meta-col">
+          <div class="act-rubric is-inverted">
+            <span class="act-num tabular">02</span>
+            <span class="act-name">{ui.sections.quote}</span>
+          </div>
+          <CardActions
+            id={`${edition.date}:${cfg.dataLocale}:quote`}
+            anchor="card-quote"
+            date={edition.date}
+            locale={cfg.dataLocale}
+            routeLocale={locale}
+            category={ui.sections.quote}
+            title={localized.quote.author}
+            subtitle={localized.quote.authorNote}
+            body={localized.quote.text}
+            speakText={`${localized.quote.text} — ${localized.quote.author}`}
+            inverted={true}
+            labels={ui.labels}
+          />
+        </div>
+
+        <div class="quote-stage-col">
+          <blockquote class="quote-text">{localized.quote.text}</blockquote>
+          <div class="quote-colophon">
+            <div class="quote-attrib">
+              <p class="quote-author">— {localized.quote.author}</p>
+              <p class="quote-note">{localized.quote.authorNote}</p>
+            </div>
+            <a
+              href={localized.quote.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="source-link is-inverted"
+            >
+              <span>{ui.labels.source}</span>
+              <Icon name="external-link" size={12} />
+            </a>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- ACT 3 — Continuous 3-Row Swiss Linguistic Ledger -->
+    <section class="act-ledger" aria-label={`${ui.sections.idiom}, ${ui.sections.proverb}, ${ui.sections.etymology}`}>
+      <!-- Row A: Idiom -->
+      <article id="card-idiom" class="ledger-row">
+        <div class="swiss-grid">
+          <div class="ledger-col-meta">
+            <div class="act-rubric">
+              <span class="act-num tabular">03</span>
+              <span class="act-name">{ui.sections.idiom}</span>
+            </div>
+            <CardActions
+              id={`${edition.date}:${cfg.dataLocale}:idiom`}
+              anchor="card-idiom"
+              date={edition.date}
+              locale={cfg.dataLocale}
+              routeLocale={locale}
+              category={ui.sections.idiom}
+              title={localized.idiom.expression}
+              body={localized.idiom.meaning}
+              example={localized.idiom.example}
+              speakText={`${localized.idiom.expression}. ${localized.idiom.meaning}`}
+              labels={ui.labels}
+            />
+            {localized.idiom.equivalentInOtherLang && (
+              <div class="hung-equivalent">
+                <span class="mono-label">{ui.labels.equivalent}</span>
+                <span class="hung-equivalent-val">{localized.idiom.equivalentInOtherLang}</span>
+              </div>
+            )}
+          </div>
+
+          <div class="ledger-col-main">
+            <h2 class="ledger-title">{localized.idiom.expression}</h2>
+            <p class="ledger-meaning">{localized.idiom.meaning}</p>
+            <p class="ledger-origin">
+              <span class="mono-label">{ui.labels.origin}</span>
+              <span>{localized.idiom.origin}</span>
+            </p>
+          </div>
+
+          <div class="ledger-col-usage">
+            <span class="mono-label">{ui.labels.example}</span>
+            <p class="ledger-usage-text">“{localized.idiom.example}”</p>
+            <a
+              href={localized.idiom.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="source-link"
+            >
+              <span>{ui.labels.source}</span>
+              <Icon name="external-link" size={12} />
+            </a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Row B: Proverb -->
+      <article id="card-proverb" class="ledger-row">
+        <div class="swiss-grid">
+          <div class="ledger-col-meta">
+            <div class="act-rubric">
+              <span class="act-num tabular">04</span>
+              <span class="act-name">{ui.sections.proverb}</span>
+            </div>
+            <CardActions
+              id={`${edition.date}:${cfg.dataLocale}:proverb`}
+              anchor="card-proverb"
+              date={edition.date}
+              locale={cfg.dataLocale}
+              routeLocale={locale}
+              category={ui.sections.proverb}
+              title={localized.proverb.text}
+              body={localized.proverb.meaning}
+              example={localized.proverb.usage}
+              speakText={`${localized.proverb.text}. ${localized.proverb.meaning}`}
+              labels={ui.labels}
+            />
+            {localized.proverb.equivalentInOtherLang && (
+              <div class="hung-equivalent">
+                <span class="mono-label">{ui.labels.equivalent}</span>
+                <span class="hung-equivalent-val">{localized.proverb.equivalentInOtherLang}</span>
+              </div>
+            )}
+          </div>
+
+          <div class="ledger-col-main">
+            <h2 class="ledger-title">{localized.proverb.text}</h2>
+            <p class="ledger-meaning">{localized.proverb.meaning}</p>
+          </div>
+
+          <div class="ledger-col-usage">
+            <span class="mono-label">{ui.labels.usage}</span>
+            <p class="ledger-usage-text">{localized.proverb.usage}</p>
+            <a
+              href={localized.proverb.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="source-link"
+            >
+              <span>{ui.labels.source}</span>
+              <Icon name="external-link" size={12} />
+            </a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Row C: Etymology -->
+      <article id="card-etymology" class="ledger-row">
+        <div class="swiss-grid">
+          <div class="ledger-col-meta">
+            <div class="act-rubric">
+              <span class="act-num tabular">05</span>
+              <span class="act-name">{ui.sections.etymology}</span>
+            </div>
+            <span class="etym-root-lang">{localized.etymology.rootLanguage}</span>
+            <CardActions
+              id={`${edition.date}:${cfg.dataLocale}:etymology`}
+              anchor="card-etymology"
+              date={edition.date}
+              locale={cfg.dataLocale}
+              routeLocale={locale}
+              category={ui.sections.etymology}
+              title={localized.etymology.word}
+              subtitle={localized.etymology.rootLanguage}
+              body={localized.etymology.explanation}
+              speakText={`${localized.etymology.word}. ${localized.etymology.explanation}`}
+              labels={ui.labels}
+            />
+          </div>
+
+          <div class="ledger-col-etym">
+            <h2 class="etym-headword">{localized.etymology.word}</h2>
+
+            <ol class="etym-pipeline" aria-label={ui.labels.rootLanguage}>
+              {localized.etymology.chain.map((step, idx) => (
+                <li class="etym-pipe-item">
+                  <span
+                    class:list={[
+                      'etym-node',
+                      { 'is-final': idx === localized.etymology.chain.length - 1 },
+                    ]}
+                  >
+                    {step}
+                  </span>
+                  {idx < localized.etymology.chain.length - 1 && (
+                    <svg
+                      class="etym-arrow"
+                      width="16"
+                      height="12"
+                      viewBox="0 0 16 12"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <line x1="0" y1="6" x2="14" y2="6" stroke="currentColor" stroke-width="1" />
+                      <polyline points="10,2 14,6 10,10" stroke="currentColor" stroke-width="1" fill="none" />
+                    </svg>
+                  )}
+                </li>
+              ))}
+            </ol>
+
+            <p class="etym-explanation">{localized.etymology.explanation}</p>
+
+            <a
+              href={localized.etymology.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="source-link"
+            >
+              <span>{ui.labels.source}</span>
+              <Icon name="external-link" size={12} />
+            </a>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ACT 4 — Full-Width Cartographic Graticule & 5:3 Observatory Split -->
+    <section class="act-observatory">
+      <!-- Top Full-Width 240px SVG Equirectangular Cartographic Graticule Strip -->
+      <figure class="graticule-strip" aria-label={`${geoText.place} (${coordsLabel})`}>
+        <svg
+          viewBox="0 0 640 240"
+          preserveAspectRatio="xMidYMid slice"
+          class="graticule-svg"
+          role="img"
+          aria-hidden="true"
+        >
+          <!-- Graticule parallels & meridians -->
+          <line x1="0" y1="60" x2="640" y2="60" class="grat-line" vector-effect="non-scaling-stroke" />
+          <line x1="0" y1="120" x2="640" y2="120" class="grat-equator" vector-effect="non-scaling-stroke" />
+          <line x1="0" y1="180" x2="640" y2="180" class="grat-line" vector-effect="non-scaling-stroke" />
+          <line x1="80" y1="0" x2="80" y2="240" class="grat-line" vector-effect="non-scaling-stroke" />
+          <line x1="160" y1="0" x2="160" y2="240" class="grat-line" vector-effect="non-scaling-stroke" />
+          <line x1="240" y1="0" x2="240" y2="240" class="grat-line" vector-effect="non-scaling-stroke" />
+          <line x1="320" y1="0" x2="320" y2="240" class="grat-meridian" vector-effect="non-scaling-stroke" />
+          <line x1="400" y1="0" x2="400" y2="240" class="grat-line" vector-effect="non-scaling-stroke" />
+          <line x1="480" y1="0" x2="480" y2="240" class="grat-line" vector-effect="non-scaling-stroke" />
+          <line x1="560" y1="0" x2="560" y2="240" class="grat-line" vector-effect="non-scaling-stroke" />
+
+          <!-- Smooth neutral landmass paths (scaled 2x, 1.5x from 320x160 equirectangular) -->
+          <g class="grat-continents" transform="scale(2, 1.5)" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M18,26 Q42,16 74,19 L96,33 Q98,46 89,56 L73,64 L65,78 L55,69 Q42,57 24,41 Z" />
+            <path d="M104,11 Q119,8 132,12 L123,29 L107,25 Z" />
+            <ellipse cx="141" cy="23" rx="3.8" ry="2.6" />
+            <path d="M84,84 Q97,84 108,97 L111,113 L97,141 L88,138 Q83,115 79,93 Z" />
+            <path d="M148,27 Q163,18 180,20 L194,29 L187,46 L163,49 L149,42 Z" />
+            <path d="M150,53 L185,53 L202,71 Q200,92 194,110 L176,129 L165,109 L153,80 Z" />
+            <path d="M188,21 Q232,16 275,22 L288,44 L268,67 L243,76 L221,67 L203,57 L189,46 Z" />
+            <path d="M254,102 Q270,98 285,103 L291,122 L269,130 L252,118 Z" />
+          </g>
+
+          <!-- Full-canvas Signal Cobalt crosshairs -->
+          <line x1={mapPin.x} y1="0" x2={mapPin.x} y2="240" class="grat-crosshair" vector-effect="non-scaling-stroke" />
+          <line x1="0" y1={mapPin.y} x2="640" y2={mapPin.y} class="grat-crosshair" vector-effect="non-scaling-stroke" />
+
+          <!-- Concentric 3px / 9px datum rings -->
+          <circle cx={mapPin.x} cy={mapPin.y} r="9" class="grat-pin-ring" vector-effect="non-scaling-stroke" />
+          <circle cx={mapPin.x} cy={mapPin.y} r="3" class="grat-pin-core" />
+        </svg>
+
+        <figcaption class="graticule-readout tabular">
+          <div class="graticule-readout-inner">
+            <span class="graticule-cc">{shared.geography.countryCode}</span>
+            <span class="graticule-coords">{coordsLabel}</span>
+          </div>
+        </figcaption>
+      </figure>
+
+      <!-- Bottom Asymmetric 5:3 Split -->
+      <div class="observatory-split">
+        <!-- Cols 1-5: Geography Narrative -->
+        <article id="card-geography" class="geo-column">
+          <div class="column-head">
+            <div class="act-rubric">
+              <span class="act-num tabular">06</span>
+              <span class="act-name">{ui.sections.geography}</span>
+            </div>
+            <CardActions
+              id={`${edition.date}:${cfg.dataLocale}:geography`}
+              anchor="card-geography"
+              date={edition.date}
+              locale={cfg.dataLocale}
+              routeLocale={locale}
+              category={ui.sections.geography}
+              title={geoText.place}
+              subtitle={`${geoText.region} · ${coordsLabel}`}
+              body={geoText.summary}
+              example={geoText.funFact}
+              speakText={`${geoText.place}, ${geoText.region}. ${geoText.summary}`}
+              labels={ui.labels}
+            />
+          </div>
+
+          <div class="geo-title-block">
+            <h2 class="geo-place">{geoText.place}</h2>
+            <span class="geo-region">{geoText.region}</span>
+          </div>
+
+          <p class="geo-summary">{geoText.summary}</p>
+
+          <div class="hairline-note">
+            <span class="mono-label">{ui.labels.notableFact}</span>
+            <p class="hairline-note-text">{geoText.funFact}</p>
+          </div>
+
+          <a
+            href={shared.geography.sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="source-link"
+          >
+            <span>{ui.labels.source}</span>
+            <Icon name="external-link" size={12} />
+          </a>
+        </article>
+
+        <!-- Cols 6-8: Science Research Dispatch -->
+        <article id="card-science" class="sci-column">
+          <div class="column-head">
+            <div class="act-rubric">
+              <span class="act-num tabular">07</span>
+              <span class="act-name">{ui.sections.science}</span>
+            </div>
+            <CardActions
+              id={`${edition.date}:${cfg.dataLocale}:science`}
+              anchor="card-science"
+              date={edition.date}
+              locale={cfg.dataLocale}
+              routeLocale={locale}
+              category={ui.sections.science}
+              title={sciText.title}
+              subtitle={shared.scienceFact.category}
+              body={sciText.summary}
+              speakText={`${sciText.title}. ${sciText.summary}`}
+              labels={ui.labels}
+            />
+          </div>
+
+          <span class="sci-category">{shared.scienceFact.category}</span>
+          <h2 class="sci-title">{sciText.title}</h2>
+          <p class="sci-summary">{sciText.summary}</p>
+
+          <div class="hairline-note">
+            <span class="mono-label">{ui.labels.whyItMatters}</span>
+            <p class="hairline-note-text">{sciText.whyItMatters}</p>
+          </div>
+
+          <a
+            href={shared.scienceFact.sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="source-link"
+          >
+            <span>{shared.scienceFact.sourceName}</span>
+            <Icon name="external-link" size={12} />
+          </a>
+        </article>
+      </div>
+    </section>
+
+    <!-- ACT 5 — Proportional Giant-Year Time-Axis (#card-history) -->
+    <section id="card-history" class="act-history" data-otd-root>
+      <div class="history-head">
+        <div class="act-rubric">
+          <span class="act-num tabular">08</span>
+          <span class="act-name">{ui.sections.onThisDay}</span>
+        </div>
+
+        <div class="otd-tabs" role="tablist" aria-label={ui.sections.onThisDay}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected="true"
+            class="otd-tab is-active"
+            data-otd-tab="events"
+          >
+            <span>{ui.labels.events}</span>
+            <span class="otd-count tabular">{shared.onThisDay.events.length}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected="false"
+            class="otd-tab"
+            data-otd-tab="births"
+          >
+            <span>{ui.labels.births}</span>
+            <span class="otd-count tabular">{shared.onThisDay.births.length}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected="false"
+            class="otd-tab"
+            data-otd-tab="deaths"
+          >
+            <span>{ui.labels.deaths}</span>
+            <span class="otd-count tabular">{shared.onThisDay.deaths.length}</span>
+          </button>
+        </div>
+      </div>
+
+      <div data-otd-panel="events" class="timeline-list">
+        {shared.onThisDay.events.map((ev) => (
+          <div class="timeline-row">
+            <div class="timeline-year-col">
+              <span class="timeline-year tabular">{ev.year}</span>
+            </div>
+            <p class="timeline-prose">{ev.text[cfg.dataLocale]}</p>
+            <div class="timeline-link-col">
+              <a
+                href={ev.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="source-link"
+                aria-label={ui.labels.source}
+              >
+                <Icon name="external-link" size={13} />
+              </a>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div data-otd-panel="births" class="timeline-list" hidden>
+        {shared.onThisDay.births.map((person) => (
+          <div class="timeline-row">
+            <div class="timeline-year-col">
+              <span class="timeline-year tabular">{person.year}</span>
+            </div>
+            <p class="timeline-prose">
+              <strong>{person.name}</strong> — {person.note[cfg.dataLocale]}
+            </p>
+            <div class="timeline-link-col">
+              <a
+                href={person.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="source-link"
+                aria-label={ui.labels.source}
+              >
+                <Icon name="external-link" size={13} />
+              </a>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div data-otd-panel="deaths" class="timeline-list" hidden>
+        {shared.onThisDay.deaths.map((person) => (
+          <div class="timeline-row">
+            <div class="timeline-year-col">
+              <span class="timeline-year tabular">{person.year}</span>
+            </div>
+            <p class="timeline-prose">
+              <strong>{person.name}</strong> — {person.note[cfg.dataLocale]}
+            </p>
+            <div class="timeline-link-col">
+              <a
+                href={person.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="source-link"
+                aria-label={ui.labels.source}
+              >
+                <Icon name="external-link" size={13} />
+              </a>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- ACT 6 — Single-Stage Switched Mechanical Game Desk (#play) -->
+    <section
+      id="play"
+      class="act-games"
+      data-progress-root
+      data-date={edition.date}
+      data-locale={cfg.dataLocale}
+    >
+      <div class="games-header">
+        <div class="games-title-group">
+          <span class="act-num tabular">09</span>
+          <h2 class="games-heading">{ui.sections.workbench}</h2>
+        </div>
+        <span class="games-complete-stamp tabular" data-prog-stamp hidden>
+          {ui.workbenchProgress.completeStamp}
+        </span>
+      </div>
+
+      <div class="games-switcher" role="tablist" aria-label={ui.sections.workbench}>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="true"
+          class="game-tab is-active"
+          data-game-tab="wordgame"
+        >
+          <span class="prog-dot" data-prog-item="wordgame" aria-hidden="true"></span>
+          <span>{ui.workbenchProgress.wordGame}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          class="game-tab"
+          data-game-tab="quiz"
+        >
+          <span class="prog-dot" data-prog-item="quiz" aria-hidden="true"></span>
+          <span>{ui.workbenchProgress.quiz}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          class="game-tab"
+          data-game-tab="puzzle"
+        >
+          <span class="prog-dot" data-prog-item="puzzle" aria-hidden="true"></span>
+          <span>{ui.workbenchProgress.puzzle}</span>
+        </button>
+      </div>
+
+      <div class="games-stage">
+        <div data-game-panel="wordgame" class="game-panel">
+          <WordGame
+            date={edition.date}
+            locale={cfg.dataLocale}
+            answer={localized.wordGame.answer}
+            hint={localized.wordGame.hint}
+            ui={ui.wordGame}
+          />
+        </div>
+
+        <div data-game-panel="quiz" class="game-panel" hidden>
+          <DailyQuiz
+            date={edition.date}
+            locale={cfg.dataLocale}
+            question={localized.quiz.question}
+            options={localized.quiz.options}
+            correctIndex={localized.quiz.correctIndex}
+            explanation={localized.quiz.explanation}
+            ui={ui.quiz}
+          />
+        </div>
+
+        <div data-game-panel="puzzle" class="game-panel" hidden>
+          <DailyPuzzle
+            date={edition.date}
+            locale={cfg.dataLocale}
+            type={localized.puzzle.type}
+            title={localized.puzzle.title}
+            prompt={localized.puzzle.prompt}
+            hints={localized.puzzle.hints}
+            answer={localized.puzzle.answer}
+            acceptedAnswers={localized.puzzle.acceptedAnswers}
+            explanation={localized.puzzle.explanation}
+            ui={ui.puzzle}
+          />
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<ShareModal
+  brand={cfg.brandName}
+  dateLabel={formatted.full}
+  dateCode={formatted.shortDisplay}
+  permalinkPath={editionPermalinkPath}
+  strings={ui.shareModal}
+/>
+
+<script>
+  import { bootEditionPage } from '../scripts/edition-interactions';
+
+  bootEditionPage();
+
+  // On This Day tab switcher
+  const otdRoot = document.querySelector('[data-otd-root]');
+  if (otdRoot) {
+    const tabs = Array.from(otdRoot.querySelectorAll<HTMLButtonElement>('[data-otd-tab]'));
+    const panels = Array.from(otdRoot.querySelectorAll<HTMLElement>('[data-otd-panel]'));
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const key = tab.dataset.otdTab;
+        tabs.forEach((t) => {
+          const active = t === tab;
+          t.classList.toggle('is-active', active);
+          t.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        panels.forEach((p) => {
+          p.hidden = p.dataset.otdPanel !== key;
+        });
+      });
+    });
+  }
+
+  // Switched Mechanical Game Desk tab switcher
+  const gameTabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-game-tab]'));
+  const gamePanels = Array.from(document.querySelectorAll<HTMLElement>('[data-game-panel]'));
+  if (gameTabs.length > 0 && gamePanels.length > 0) {
+    gameTabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const key = tab.dataset.gameTab;
+        gameTabs.forEach((t) => {
+          const active = t === tab;
+          t.classList.toggle('is-active', active);
+          t.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        gamePanels.forEach((p) => {
+          p.hidden = p.dataset.gamePanel !== key;
+        });
+      });
+    });
+  }
+</script>
+
+<style>
+  /* Single-Column Vertical Editorial Flow */
+  .edition-split {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    background-color: var(--bg);
+  }
+
+  .edition-stream {
+    min-width: 0;
+    width: 100%;
+  }
+
+  #card-word,
+  #card-quote,
+  #card-idiom,
+  #card-proverb,
+  #card-etymology,
+  #card-geography,
+  #card-science,
+  #card-history,
+  #play {
+    scroll-margin-top: 72px;
+  }
+
+  /* Shared 8-Column Swiss Grid */
+  .swiss-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    max-width: 1160px;
+    margin-inline: auto;
+    width: 100%;
+  }
+
+  @media (min-width: 768px) {
+    .swiss-grid {
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      column-gap: 24px;
+      row-gap: 20px;
+    }
+  }
+
+  /* Shared Architectural Rubrics & Labels */
+  .act-rubric {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .act-num {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+  }
+
+  .act-name {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    color: var(--ink-muted);
+  }
+
+  .act-rubric.is-inverted .act-num {
+    color: var(--slab-text);
+    opacity: 0.72;
+  }
+
+  .act-rubric.is-inverted .act-name {
+    color: var(--slab-text);
+    opacity: 0.72;
+  }
+
+  .mono-label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-muted);
+    margin-bottom: 4px;
+  }
+
+  .source-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    color: var(--ink-muted);
+    text-decoration: none;
+    align-self: flex-start;
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+
+  .source-link:hover {
+    color: var(--accent);
+  }
+
+  .source-link.is-inverted {
+    color: rgba(244, 245, 247, 0.72);
+  }
+
+  .source-link.is-inverted:hover {
+    color: var(--slab-text);
+  }
+
+  /* =========================================================
+     ACT 1 — Monumental Dictionary Specimen (#card-word)
+     ========================================================= */
+  .act-word {
+    padding: 40px clamp(20px, 4.5vw, 56px);
+    border-bottom: 1px solid var(--rule-strong);
+    background-color: var(--bg);
+  }
+
+  @media (min-width: 768px) {
+    .act-word {
+      padding: 56px clamp(20px, 4.5vw, 56px);
+    }
+  }
+
+  .word-meta-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .word-stage-col {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  @media (min-width: 768px) {
+    .word-meta-col {
+      grid-column: 1 / 3;
+    }
+
+    .word-stage-col {
+      grid-column: 3 / 9;
+    }
+  }
+
+  .word-specs {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .word-pos {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    color: var(--ink-secondary);
+  }
+
+  .word-pron {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-muted);
+  }
+
+  .word-head-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .word-headword {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(44px, 5.5vw, 72px);
+    font-weight: 500;
+    line-height: 0.98;
+    letter-spacing: -0.025em;
+    color: var(--ink-primary);
+    overflow-wrap: anywhere;
+  }
+
+  .word-definition {
+    margin: 24px 0 0;
+    font-family: var(--font-serif);
+    font-size: 20px;
+    line-height: 1.45;
+    max-width: 52ch;
+    color: var(--ink-primary);
+  }
+
+  .word-example {
+    margin-top: 20px;
+  }
+
+  .word-example-text {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 16px;
+    line-height: 1.5;
+    max-width: 56ch;
+    color: var(--ink-secondary);
+  }
+
+  .word-origin {
+    margin: 20px 0 0;
+    padding-top: 16px;
+    border-top: 1px solid var(--rule-light);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.5;
+    max-width: 60ch;
+    color: var(--ink-secondary);
+  }
+
+  /* =========================================================
+     ACT 2 — Full-Bleed Carbon-Ink Quote Poster (#card-quote)
+     ========================================================= */
+  .act-quote {
+    background-color: var(--slab-ink);
+    color: var(--slab-text);
+    padding: 48px clamp(20px, 4.5vw, 56px);
+    border-bottom: 1px solid var(--rule-strong);
+  }
+
+  @media (min-width: 768px) {
+    .act-quote {
+      padding: 64px clamp(20px, 4.5vw, 56px);
+    }
+  }
+
+  .quote-meta-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .quote-stage-col {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
+  }
+
+  @media (min-width: 768px) {
+    .quote-meta-col {
+      grid-column: 1 / 3;
+    }
+
+    .quote-stage-col {
+      grid-column: 3 / 9;
+    }
+  }
+
+  .quote-text {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: clamp(26px, 3.2vw, 40px);
+    font-weight: 400;
+    line-height: 1.26;
+    max-width: 34ch;
+    color: var(--slab-text);
+  }
+
+  .quote-colophon {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(244, 245, 247, 0.16);
+  }
+
+  .quote-attrib {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .quote-author {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--slab-text);
+  }
+
+  .quote-note {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    color: rgba(244, 245, 247, 0.68);
+  }
+
+  /* =========================================================
+     ACT 3 — Continuous 3-Row Swiss Linguistic Ledger
+     ========================================================= */
+  .act-ledger {
+    background-color: var(--bg);
+  }
+
+  .ledger-row {
+    padding: 36px clamp(20px, 4.5vw, 56px);
+    border-bottom: 1px solid var(--rule-strong);
+  }
+
+  .ledger-col-meta,
+  .ledger-col-main,
+  .ledger-col-usage,
+  .ledger-col-etym {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  @media (min-width: 768px) {
+    .ledger-col-meta {
+      grid-column: 1 / 3;
+    }
+
+    .ledger-col-main {
+      grid-column: 3 / 6;
+    }
+
+    .ledger-col-usage {
+      grid-column: 6 / 9;
+    }
+
+    .ledger-col-etym {
+      grid-column: 3 / 9;
+    }
+  }
+
+  .hung-equivalent {
+    padding-top: 8px;
+    border-top: 1px solid var(--rule-light);
+  }
+
+  .hung-equivalent-val {
+    display: block;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink-primary);
+  }
+
+  .ledger-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 500;
+    line-height: 1.18;
+    letter-spacing: -0.015em;
+    color: var(--ink-primary);
+  }
+
+  .ledger-meaning {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--ink-primary);
+  }
+
+  .ledger-origin {
+    margin: 4px 0 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--rule-light);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ink-secondary);
+  }
+
+  .ledger-usage-text {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--ink-secondary);
+  }
+
+  .etym-root-lang {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--accent);
+  }
+
+  .etym-headword {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 32px;
+    font-weight: 500;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    color: var(--ink-primary);
+  }
+
+  .etym-pipeline {
+    margin: 4px 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .etym-pipe-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .etym-node {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-secondary);
+    padding: 4px 8px;
+    border-radius: var(--radius-tile);
+    border: 1px solid var(--rule-light);
+    background-color: var(--surface);
+  }
+
+  .etym-node.is-final {
+    color: var(--ink-primary);
+    border-color: var(--ink-primary);
+    font-weight: 500;
+  }
+
+  .etym-arrow {
+    color: var(--ink-muted);
+    flex-shrink: 0;
+  }
+
+  .etym-explanation {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.55;
+    max-width: 60ch;
+    color: var(--ink-secondary);
+  }
+
+  /* =========================================================
+     ACT 4 — Full-Width Cartographic Graticule & 5:3 Split
+     ========================================================= */
+  .act-observatory {
+    border-bottom: 1px solid var(--rule-strong);
+    background-color: var(--bg);
+  }
+
+  .graticule-strip {
+    position: relative;
+    margin: 0;
+    width: 100%;
+    height: 240px;
+    background-color: var(--surface-sunk);
+    border-bottom: 1px solid var(--rule-light);
+    overflow: hidden;
+  }
+
+  .graticule-svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .grat-line {
+    stroke: var(--rule-light);
+    stroke-width: 1;
+  }
+
+  .grat-equator,
+  .grat-meridian {
+    stroke: var(--rule-strong);
+    stroke-width: 1;
+    stroke-dasharray: 4 4;
+  }
+
+  .grat-continents {
+    fill: var(--rule-light);
+    stroke: var(--rule-strong);
+    stroke-width: 0.6;
+  }
+
+  .grat-crosshair {
+    stroke: var(--accent);
+    stroke-width: 1;
+    opacity: 0.75;
+  }
+
+  .grat-pin-ring {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.25;
+  }
+
+  .grat-pin-core {
+    fill: var(--accent);
+  }
+
+  .graticule-readout {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 16px;
+    padding-inline: clamp(20px, 4.5vw, 56px);
+    pointer-events: none;
+  }
+
+  .graticule-readout-inner {
+    max-width: 1160px;
+    margin-inline: auto;
+    width: 100%;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .graticule-cc {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--accent);
+  }
+
+  .graticule-coords {
+    font-family: var(--font-mono);
+    font-size: clamp(20px, 2.6vw, 34px);
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-primary);
+  }
+
+  .observatory-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    max-width: calc(1160px + 2 * clamp(20px, 4.5vw, 56px));
+    margin-inline: auto;
+    width: 100%;
+  }
+
+  @media (min-width: 768px) {
+    .observatory-split {
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+    }
+  }
+
+  .geo-column,
+  .sci-column {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 36px clamp(20px, 4.5vw, 56px);
+    min-width: 0;
+  }
+
+  .geo-column {
+    border-bottom: 1px solid var(--rule-light);
+  }
+
+  @media (min-width: 768px) {
+    .geo-column {
+      grid-column: 1 / 6;
+      border-bottom: none;
+      border-inline-end: 1px solid var(--rule-light);
+    }
+
+    .sci-column {
+      grid-column: 6 / 9;
+      padding: 36px clamp(20px, 3vw, 40px);
+    }
+  }
+
+  .column-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .geo-title-block {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .geo-place {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 32px;
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    color: var(--ink-primary);
+  }
+
+  .geo-region {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    color: var(--ink-muted);
+  }
+
+  .geo-summary {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--ink-primary);
+  }
+
+  .sci-category {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--accent);
+  }
+
+  .sci-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1.22;
+    color: var(--ink-primary);
+  }
+
+  .sci-summary {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--ink-secondary);
+  }
+
+  .hairline-note {
+    padding-top: 12px;
+    border-top: 1px solid var(--rule-light);
+  }
+
+  .hairline-note-text {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ink-secondary);
+  }
+
+  /* =========================================================
+     ACT 5 — Proportional Giant-Year Time-Axis (#card-history)
+     ========================================================= */
+  .act-history {
+    padding: 48px clamp(20px, 4.5vw, 56px);
+    border-bottom: 1px solid var(--rule-strong);
+    background-color: var(--bg);
+  }
+
+  .history-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--rule-light);
+    margin-bottom: 8px;
+    max-width: 1160px;
+    margin-inline: auto;
+    width: 100%;
+  }
+
+  .otd-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .otd-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition:
+      color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out);
+  }
+
+  .otd-tab:hover {
+    color: var(--ink-primary);
+  }
+
+  .otd-tab.is-active {
+    color: var(--ink-primary);
+    border-bottom-color: var(--accent);
+  }
+
+  .otd-count {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-muted);
+  }
+
+  .timeline-list {
+    display: flex;
+    flex-direction: column;
+    max-width: 1160px;
+    margin-inline: auto;
+    width: 100%;
+  }
+
+  .timeline-row {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr) auto;
+    gap: 16px;
+    align-items: baseline;
+    padding-block: 16px;
+    border-bottom: 1px solid var(--rule-light);
+  }
+
+  .timeline-row:last-child {
+    border-bottom: none;
+  }
+
+  @media (min-width: 768px) {
+    .timeline-row {
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      column-gap: 24px;
+    }
+
+    .timeline-year-col {
+      grid-column: 1 / 3;
+      padding-inline-end: 20px;
+      border-inline-end: 1px solid var(--rule-light);
+    }
+
+    .timeline-prose {
+      grid-column: 3 / 8;
+    }
+
+    .timeline-link-col {
+      grid-column: 8 / 9;
+      display: flex;
+      justify-content: flex-end;
+    }
+  }
+
+  .timeline-year {
+    font-family: var(--font-display);
+    font-size: clamp(24px, 2.4vw, 32px);
+    font-weight: 500;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-primary);
+  }
+
+  .timeline-prose {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--ink-primary);
+  }
+
+  .timeline-prose strong {
+    font-weight: 500;
+  }
+
+  /* =========================================================
+     ACT 6 — Switched Mechanical Game Desk (#play)
+     ========================================================= */
+  .act-games {
+    background-color: var(--surface-sunk);
+    padding: 48px clamp(20px, 4.5vw, 56px) 64px;
+  }
+
+  .games-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+    max-width: 1160px;
+    margin-inline: auto;
+    width: 100%;
+  }
+
+  .games-title-group {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .games-heading {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 500;
+    color: var(--ink-primary);
+  }
+
+  .games-complete-stamp {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ok);
+  }
+
+  .games-switcher {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border: 1px solid var(--rule-strong);
+    background-color: var(--surface-sunk);
+    max-width: 1160px;
+    margin-inline: auto;
+    width: 100%;
+  }
+
+  .game-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 44px;
+    padding-inline: 12px;
+    border: none;
+    border-inline-end: 1px solid var(--rule-strong);
+    background-color: transparent;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-secondary);
+    cursor: pointer;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+
+  .game-tab:last-child {
+    border-inline-end: none;
+  }
+
+  .game-tab:hover {
+    color: var(--ink-primary);
+  }
+
+  .game-tab.is-active {
+    background-color: var(--surface);
+    color: var(--ink-primary);
+    box-shadow: inset 0 2px 0 var(--accent);
+  }
+
+  .prog-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--rule-strong);
+    flex-shrink: 0;
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+
+  .prog-dot.is-done {
+    background-color: var(--ok);
+  }
+
+  .games-stage {
+    background-color: var(--surface);
+    border: 1px solid var(--rule-strong);
+    border-top: none;
+    padding: 28px clamp(16px, 3vw, 40px);
+    max-width: 1160px;
+    margin-inline: auto;
+    width: 100%;
+  }
+
+  .game-panel {
+    width: 100%;
+    min-width: 0;
+  }
+</style>

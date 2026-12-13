@@ -1,0 +1,659 @@
+---
+import Icon from './Icon.astro';
+import {
+  formatEditorialDate,
+  parseDateParts,
+  type LocaleConfig,
+  type RouteLocale,
+  type UiStrings,
+} from '../lib/i18n';
+import {
+  getMoonInfo,
+  getMoonLitPath,
+  getYearProgress,
+} from '../lib/almanac-utils';
+import type { HolidayEntry } from '../lib/data';
+
+interface Props {
+  date: string;
+  cfg: LocaleConfig;
+  locale: RouteLocale;
+  status: 'draft' | 'reviewed';
+  todayHolidays: HolidayEntry[];
+  upcomingHoliday: HolidayEntry | null;
+  prevDate: string | null;
+  nextDate: string | null;
+  ui: UiStrings['masthead'];
+  sections?: UiStrings['sections'];
+}
+
+const {
+  date,
+  cfg,
+  locale,
+  status,
+  todayHolidays,
+  upcomingHoliday,
+  prevDate,
+  nextDate,
+  ui,
+  sections,
+} = Astro.props;
+
+const formatted = formatEditorialDate(date, cfg);
+const parts = parseDateParts(date);
+const isTr = locale === 'tr';
+const moon = getMoonInfo(date);
+const moonPath = getMoonLitPath(moon.phase);
+const yearProg = getYearProgress(date);
+const upcomingFormatted = upcomingHoliday
+  ? formatEditorialDate(upcomingHoliday.date, cfg).full
+  : null;
+
+const utcDay = new Date(
+  Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day))
+).getUTCDay();
+const isRedDay = todayHolidays.length > 0 || utcDay === 0;
+
+// Sun position on upper semi-circular meridian arc (r=74, center 100,90)
+const arcAngle = Math.PI * (1 - yearProg.percent / 100);
+const sunX = (100 + 74 * Math.cos(arcAngle)).toFixed(1);
+const sunY = (90 - 74 * Math.sin(arcAngle)).toFixed(1);
+
+function dayHref(targetDate: string) {
+  const { year, month, day } = parseDateParts(targetDate);
+  return `/${locale}/${year}/${month}/${day}/`;
+}
+
+const tocItems = sections
+  ? [
+      { num: '01', href: '#card-word', id: 'card-word', label: sections.word },
+      { num: '02', href: '#card-quote', id: 'card-quote', label: sections.quote },
+      { num: '03', href: '#card-idiom', id: 'card-idiom', label: sections.idiom },
+      { num: '04', href: '#card-proverb', id: 'card-proverb', label: sections.proverb },
+      { num: '05', href: '#card-etymology', id: 'card-etymology', label: sections.etymology },
+      { num: '06', href: '#card-geography', id: 'card-geography', label: sections.geography },
+      { num: '07', href: '#card-science', id: 'card-science', label: sections.science },
+      { num: '08', href: '#card-history', id: 'card-history', label: sections.onThisDay },
+      { num: '09', href: '#play', id: 'play', label: sections.workbench },
+    ]
+  : [];
+---
+
+<header class="edition-masthead">
+  <div class="masthead-inner">
+    <!-- Top Datum Row -->
+    <div class="monolith-top">
+      <div class="monolith-datum">
+        <span class="datum-doy tabular">{yearProg.dayOfYear} / {yearProg.daysInYear}</span>
+        <span class="datum-sep" aria-hidden="true">·</span>
+        <span class="datum-status">{status === 'reviewed' ? ui.reviewedBadge : ui.draftBadge}</span>
+      </div>
+
+      <div class="monolith-stepper">
+        {prevDate ? (
+          <a
+            href={dayHref(prevDate)}
+            class="stepper-btn"
+            aria-label={ui.prevDay}
+            title={ui.prevDay}
+          >
+            <Icon name="chevron-left" size={16} />
+          </a>
+        ) : (
+          <span class="stepper-btn is-disabled" aria-disabled="true">
+            <Icon name="chevron-left" size={16} />
+          </span>
+        )}
+        {nextDate ? (
+          <a
+            href={dayHref(nextDate)}
+            class="stepper-btn"
+            aria-label={ui.nextDay}
+            title={ui.nextDay}
+          >
+            <Icon name="chevron-right" size={16} />
+          </a>
+        ) : (
+          <span class="stepper-btn is-disabled" aria-disabled="true">
+            <Icon name="chevron-right" size={16} />
+          </span>
+        )}
+      </div>
+    </div>
+
+    <!-- Main Horizontal Hero Grid -->
+    <div class="masthead-grid">
+      <!-- Left Column: Monumental Himekuri Numeral, Date & Holiday Note -->
+      <div class="masthead-date-col">
+        <div class="monolith-date">
+          <span
+            class:list={['himekuri-numeral', 'tabular', { 'is-accent': isRedDay }]}
+            aria-label={formatted.full}
+          >
+            {formatted.dayNumber}
+          </span>
+          <div class="himekuri-calendar-meta">
+            <h1 class="himekuri-month-year">
+              {formatted.monthName} <span class="tabular">{formatted.year}</span>
+            </h1>
+            <p class="himekuri-weekday">{formatted.weekday}</p>
+          </div>
+        </div>
+
+        {(todayHolidays.length > 0 || upcomingHoliday) && (
+          <div class="holiday-note">
+            {todayHolidays.length > 0 ? (
+              todayHolidays.map((h) => (
+                <div class="holiday-entry">
+                  <span class="holiday-kicker is-today">{ui.todayHoliday}</span>
+                  <strong class="holiday-title">{isTr ? h.name.tr : h.name.en}</strong>
+                  <span class="holiday-desc">{isTr ? h.note.tr : h.note.en}</span>
+                </div>
+              ))
+            ) : upcomingHoliday ? (
+              <div class="holiday-entry">
+                <span class="holiday-kicker tabular">{ui.upcomingHoliday} · {upcomingFormatted}</span>
+                <strong class="holiday-title">
+                  {isTr ? upcomingHoliday.name.tr : upcomingHoliday.name.en}
+                </strong>
+              </div>
+            ) : null}
+          </div>
+        )}
+      </div>
+
+      <!-- Right Column: Pure-Vector 1px Celestial Meridian & Lunar Ephemeris Instrument -->
+      <div class="celestial-instrument">
+        <svg
+          class="meridian-svg"
+          viewBox="0 0 200 108"
+          width="200"
+          height="108"
+          aria-hidden="true"
+        >
+          <!-- Outer ecliptic arc -->
+          <path d="M 26 90 A 74 74 0 0 1 174 90" class="meridian-arc" />
+          <!-- Inner reference arc -->
+          <path d="M 48 90 A 52 52 0 0 1 152 90" class="meridian-arc-inner" />
+          <!-- Zenith axis & horizon line -->
+          <line x1="100" y1="10" x2="100" y2="96" class="meridian-axis" />
+          <line x1="12" y1="90" x2="188" y2="90" class="meridian-horizon" />
+          <!-- Degree ticks at 45 deg intervals -->
+          <line x1="47.7" y1="37.7" x2="52" y2="42" class="meridian-tick" />
+          <line x1="152.3" y1="37.7" x2="148" y2="42" class="meridian-tick" />
+          <!-- Sun coordinate guide & Signal Cobalt marker -->
+          <line x1="100" y1="90" x2={sunX} y2={sunY} class="meridian-ray" />
+          <circle cx={sunX} cy={sunY} r="7.5" class="meridian-sun-ring" />
+          <circle cx={sunX} cy={sunY} r="3.2" class="meridian-sun-core" />
+          <!-- Horizon origin datum -->
+          <circle cx="100" cy="90" r="2" class="meridian-origin" />
+        </svg>
+
+        <div class="ephemeris-details">
+          <div class="ephemeris-grid">
+            <div class="ephemeris-cell">
+              <span class="ephemeris-label">{ui.moonPhase}</span>
+              <div class="ephemeris-moon-val">
+                <svg width="16" height="16" viewBox="0 0 24 24" class="moon-disc" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" class="moon-dark" />
+                  {moon.illumination > 2 && <path d={moonPath} class="moon-lit" />}
+                  <circle cx="12" cy="12" r="9" class="moon-ring" />
+                </svg>
+                <span class="ephemeris-text">
+                  {isTr ? moon.nameTr : moon.nameEn}
+                </span>
+              </div>
+              <span class="ephemeris-mono tabular">
+                {isTr ? `%${moon.illumination}` : `${moon.illumination}%`}
+              </span>
+            </div>
+
+            <div class="ephemeris-cell">
+              <span class="ephemeris-label">{ui.yearProgress}</span>
+              <span class="ephemeris-mono tabular">
+                {isTr ? `%${yearProg.percent}` : `${yearProg.percent}%`}
+              </span>
+              <div
+                class="year-bar"
+                role="progressbar"
+                aria-valuenow={yearProg.percent}
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-label={ui.yearProgress}
+              >
+                <span class="year-bar-fill" style={`width: ${yearProg.percent}%;`}></span>
+              </div>
+            </div>
+          </div>
+
+          <p class="solar-next">
+            {isTr ? yearProg.nextSolarEventTr : yearProg.nextSolarEventEn}
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Horizontal 9-Chapter Index Strip -->
+    {tocItems.length > 0 && (
+      <nav class="monolith-toc" aria-label={ui.editionLabel}>
+        {tocItems.map((item) => (
+          <a href={item.href} class="toc-link">
+            <span class="toc-num tabular">{item.num}</span>
+            <span class="toc-label">{item.label}</span>
+          </a>
+        ))}
+      </nav>
+    )}
+  </div>
+</header>
+
+<style>
+  .edition-masthead {
+    width: 100%;
+    background-color: var(--surface);
+    padding: 28px clamp(20px, 4.5vw, 56px) 20px;
+    border-bottom: 1px solid var(--rule-strong);
+  }
+
+  .masthead-inner {
+    max-width: 1160px;
+    margin-inline: auto;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  /* Top Datum Row */
+  .monolith-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .monolith-datum {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .datum-doy {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-muted);
+  }
+
+  .datum-sep {
+    color: var(--rule-strong);
+    user-select: none;
+  }
+
+  .datum-status {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    color: var(--ink-secondary);
+  }
+
+  .monolith-stepper {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .stepper-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--rule-strong);
+    background-color: transparent;
+    color: var(--ink-primary);
+    text-decoration: none;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+
+  .stepper-btn + .stepper-btn {
+    border-inline-start: none;
+  }
+
+  .stepper-btn:hover {
+    background-color: var(--surface-sunk);
+  }
+
+  .stepper-btn.is-disabled {
+    opacity: 0.3;
+    pointer-events: none;
+  }
+
+  /* Main Horizontal Hero Grid */
+  .masthead-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+
+  @media (min-width: 860px) {
+    .masthead-grid {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 40px;
+    }
+  }
+
+  .masthead-date-col {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+  }
+
+  /* Monumental Himekuri Numeral */
+  .monolith-date {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px 24px;
+  }
+
+  .himekuri-numeral {
+    display: block;
+    font-family: var(--font-display);
+    font-size: clamp(88px, 9vw, 132px);
+    font-weight: 500;
+    line-height: 0.88;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-primary);
+  }
+
+  .himekuri-numeral.is-accent {
+    color: var(--accent);
+  }
+
+  .himekuri-calendar-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-bottom: 4px;
+  }
+
+  .himekuri-month-year {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(24px, 2.4vw, 30px);
+    font-weight: 500;
+    line-height: 1.12;
+    letter-spacing: -0.015em;
+    color: var(--ink-primary);
+  }
+
+  .himekuri-weekday {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    color: var(--ink-secondary);
+  }
+
+  /* Pure-Vector Celestial Meridian Instrument */
+  .celestial-instrument {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-top: 20px;
+    border-top: 1px solid var(--rule-light);
+    min-width: 0;
+  }
+
+  @media (min-width: 860px) {
+    .celestial-instrument {
+      padding-top: 0;
+      border-top: none;
+      padding-inline-start: 32px;
+      border-inline-start: 1px solid var(--rule-light);
+    }
+  }
+
+  @media (min-width: 560px) {
+    .celestial-instrument {
+      flex-direction: row;
+      align-items: center;
+      gap: 24px;
+    }
+  }
+
+  @media (min-width: 860px) {
+    .celestial-instrument {
+      flex-direction: row;
+      align-items: center;
+      gap: 24px;
+    }
+  }
+
+  .meridian-svg {
+    display: block;
+    width: 180px;
+    max-width: 100%;
+    height: auto;
+    flex-shrink: 0;
+  }
+
+  .ephemeris-details {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .meridian-arc {
+    fill: none;
+    stroke: var(--rule-strong);
+    stroke-width: 1;
+  }
+
+  .meridian-arc-inner {
+    fill: none;
+    stroke: var(--rule-light);
+    stroke-width: 1;
+    stroke-dasharray: 2 3;
+  }
+
+  .meridian-axis,
+  .meridian-tick {
+    stroke: var(--rule-light);
+    stroke-width: 1;
+  }
+
+  .meridian-horizon {
+    stroke: var(--rule-strong);
+    stroke-width: 1;
+  }
+
+  .meridian-ray {
+    stroke: var(--accent);
+    stroke-width: 1;
+    stroke-dasharray: 2 2;
+    opacity: 0.65;
+  }
+
+  .meridian-sun-ring {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1;
+  }
+
+  .meridian-sun-core {
+    fill: var(--accent);
+  }
+
+  .meridian-origin {
+    fill: var(--ink-primary);
+  }
+
+  .ephemeris-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .ephemeris-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .ephemeris-label {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+
+  .ephemeris-moon-val {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .moon-disc {
+    flex-shrink: 0;
+  }
+
+  .moon-dark {
+    fill: var(--surface-sunk);
+  }
+
+  .moon-lit {
+    fill: var(--ink-primary);
+  }
+
+  .moon-ring {
+    fill: none;
+    stroke: var(--rule-strong);
+    stroke-width: 1.25;
+  }
+
+  .ephemeris-text {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ephemeris-mono {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-secondary);
+  }
+
+  .year-bar {
+    width: 100%;
+    height: 2px;
+    margin-top: 4px;
+    background-color: var(--rule-light);
+    overflow: hidden;
+  }
+
+  .year-bar-fill {
+    display: block;
+    height: 100%;
+    background-color: var(--accent);
+  }
+
+  .solar-next {
+    margin: 0;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule-light);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+
+  /* Clean Unboxed Top-Hairline Holiday Note */
+  .holiday-note {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 14px;
+    border-top: 1px solid var(--rule-light);
+  }
+
+  .holiday-entry {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .holiday-kicker {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+
+  .holiday-kicker.is-today {
+    color: var(--accent);
+  }
+
+  .holiday-title {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink-primary);
+  }
+
+  .holiday-desc {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    color: var(--ink-secondary);
+  }
+
+  /* Horizontal 9-Chapter Index Strip */
+  .monolith-toc {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 20px;
+    padding-top: 14px;
+    border-top: 1px solid var(--rule-light);
+  }
+
+  .toc-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    text-decoration: none;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    color: var(--ink-muted);
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+
+  .toc-link:hover {
+    color: var(--ink-primary);
+  }
+
+  .toc-num {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+  }
+
+  .toc-label {
+    white-space: nowrap;
+  }
+</style>

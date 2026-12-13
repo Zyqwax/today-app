@@ -1,0 +1,116 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import DayEditionView from '../../components/DayEditionView.astro';
+import { getDayEdition, getIndex } from '../../lib/data';
+import {
+  getTodayDateForZone,
+  isRouteLocale,
+  LOCALE_MAP,
+  parseDateParts,
+  UI_STRINGS,
+} from '../../lib/i18n';
+import { buildEditionSeo } from '../../lib/seo';
+
+const { locale } = Astro.params;
+if (!isRouteLocale(locale)) {
+  return Astro.redirect('/en-us/', 302);
+}
+
+const cfg = LOCALE_MAP[locale];
+const ui = UI_STRINGS[locale];
+const todayDate = getTodayDateForZone(cfg.timeZone);
+
+const edition = await getDayEdition(todayDate, cfg.dataLocale, cfg.region);
+const index = edition ? null : await getIndex();
+const latestDate = index?.latestDate ?? null;
+
+Astro.response.headers.set(
+  'Cache-Control',
+  'public, s-maxage=3600, stale-while-revalidate=86400'
+);
+
+const latestHref = latestDate
+  ? (() => {
+      const p = parseDateParts(latestDate);
+      return `/${locale}/${p.year}/${p.month}/${p.day}/`;
+    })()
+  : null;
+
+const seo = buildEditionSeo({
+  locale,
+  date: todayDate,
+  edition,
+  isDatedPermalink: false,
+});
+---
+
+<Layout
+  title={seo.title}
+  description={seo.description}
+  keywords={seo.keywords}
+  ogType={seo.ogType}
+  noindex={seo.noindex}
+  jsonLd={seo.jsonLd}
+  locale={locale}
+  activeNav="today"
+  dayNumber={todayDate.slice(-2)}
+  ogDate={edition ? edition.date : undefined}
+>
+  {edition ? (
+    <DayEditionView edition={edition} locale={locale} />
+  ) : (
+    <section class="ledger-page">
+      <div class="missing-edition reveal-block" style="--stagger: 0;">
+        <p class="ledger-kicker">{todayDate}</p>
+        <h1 class="missing-title">{ui.missing.title}</h1>
+        <p class="missing-body">{ui.missing.body}</p>
+        <div class="missing-actions">
+          {latestHref && (
+            <a href={latestHref} class="btn-primary">
+              {ui.missing.latestCta} ({latestDate})
+            </a>
+          )}
+          <a href={`/${locale}/archive/`} class="btn-secondary">
+            {ui.missing.archiveCta}
+          </a>
+        </div>
+      </div>
+    </section>
+  )}
+</Layout>
+
+<style>
+  .missing-edition {
+    padding: 56px clamp(20px, 4.5vw, 56px);
+    border-bottom: 1px solid var(--rule-strong);
+    background-color: var(--surface);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .missing-title {
+    font-family: var(--font-display);
+    font-size: clamp(32px, 4.5vw, 48px);
+    font-weight: 500;
+    line-height: 1.06;
+    letter-spacing: -0.03em;
+    max-width: 24ch;
+  }
+
+  .missing-body {
+    font-family: var(--font-serif);
+    font-size: 17px;
+    line-height: 1.55;
+    color: var(--ink-secondary);
+    max-width: 54ch;
+  }
+
+  .missing-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-top: 8px;
+  }
+</style>

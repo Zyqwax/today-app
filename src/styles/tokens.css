@@ -1,0 +1,88 @@
+:root,
+[data-theme='light'] {
+  /* Zürich–Tokyo Himekuri: Mineral Chalk & Signal Cobalt */
+  --bg-spine: #E5E8EE;
+  --bg: #F4F5F7;
+  --surface: #FFFFFF;
+  --surface-raised: #FFFFFF;
+  --surface-sunk: #EAECEF;
+
+  /* Inverted poster slab */
+  --slab-ink: #0F1115;
+  --slab-text: #F4F5F7;
+
+  /* Carbon ink hierarchy (3 text roles >= 4.5:1) */
+  --ink-primary: #0F1115;
+  --ink-secondary: #454B54;
+  --ink-muted: #68707D;
+
+  /* Exposed 1px structural hairlines */
+  --rule-light: rgba(15, 17, 21, 0.10);
+  --rule-strong: rgba(15, 17, 21, 0.22);
+
+  /* International Signal Cobalt */
+  --accent: #0047CC;
+  --accent-ink: #FFFFFF;
+  --accent-soft: rgba(0, 71, 204, 0.08);
+
+  /* Semantic inks */
+  --ok: #15803D;
+  --ok-soft: rgba(21, 128, 61, 0.10);
+  --warn: #B45309;
+  --warn-soft: rgba(180, 83, 9, 0.12);
+  --err: #B91C1C;
+  --err-soft: rgba(185, 28, 28, 0.10);
+
+  /* Typography */
+  --font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+
+  /* Architectural radii */
+  --radius-panel: 0px;
+  --radius-card: 8px;
+  --radius-control: 6px;
+  --radius-tile: 4px;
+
+  /* Single-curve motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 140ms;
+  --dur-base: 220ms;
+  --dur-enter: 360ms;
+
+  /* Floating dialog depth only */
+  --shadow-modal: 0 24px 56px rgba(15, 17, 21, 0.24);
+}
+
+[data-theme='dark'] {
+  /* Obsidian Observatory & Electric Cobalt */
+  --bg-spine: #08090C;
+  --bg: #0D0F14;
+  --surface: #13161E;
+  --surface-raised: #1B202B;
+  --surface-sunk: #0A0C10;
+
+  --slab-ink: #161E2E;
+  --slab-text: #EEF0F4;
+
+  --ink-primary: #EEF0F4;
+  --ink-secondary: #9EA6B5;
+  --ink-muted: #737C8C;
+
+  --rule-light: rgba(238, 240, 244, 0.09);
+  --rule-strong: rgba(238, 240, 244, 0.20);
+
+  --accent: #528BFF;
+  --accent-ink: #0D0F14;
+  --accent-soft: rgba(82, 139, 255, 0.14);
+
+  --ok: #34D399;
+  --ok-soft: rgba(52, 211, 153, 0.14);
+  --warn: #F59E0B;
+  --warn-soft: rgba(245, 158, 11, 0.14);
+  --err: #F87171;
+  --err-soft: rgba(248, 113, 113, 0.14);
+
+  --shadow-modal: 0 28px 64px rgba(0, 0, 0, 0.65);
+}

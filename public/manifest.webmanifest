@@ -1,0 +1,56 @@
+{
+  "id": "/",
+  "name": "Bugün · Today",
+  "short_name": "Bugün",
+  "description": "Günün kelimesi, tarihte bugün ne oldu, günün sözü, deyimi, atasözü, bilim ve günlük bulmacalar.",
+  "lang": "tr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F4F5F7",
+  "theme_color": "#0047CC",
+  "categories": ["education", "news", "reference", "games"],
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Bugün (Türkçe)",
+      "short_name": "Bugün",
+      "url": "/tr/",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Today (English)",
+      "short_name": "Today",
+      "url": "/en-us/",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Arşiv · Archive",
+      "short_name": "Arşiv",
+      "url": "/tr/archive/",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

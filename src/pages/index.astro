@@ -1,0 +1,9 @@
+---
+import { detectRouteLocale } from '../lib/i18n';
+
+const cookieLocale = Astro.cookies.get('today_locale')?.value;
+const acceptLang = Astro.request.headers.get('accept-language');
+const target = detectRouteLocale(acceptLang, cookieLocale);
+
+return Astro.redirect(`/${target}/`, 302);
+---

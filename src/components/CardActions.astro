@@ -1,0 +1,154 @@
+---
+import Icon from './Icon.astro';
+import type { UiStrings } from '../lib/i18n';
+
+interface Props {
+  id: string;
+  anchor?: string;
+  date: string;
+  locale: string;
+  routeLocale: string;
+  category: string;
+  title: string;
+  subtitle?: string;
+  body: string;
+  example?: string;
+  speakText?: string;
+  inverted?: boolean;
+  labels: UiStrings['labels'];
+}
+
+const {
+  id,
+  anchor = '',
+  date,
+  locale,
+  routeLocale,
+  category,
+  title,
+  subtitle = '',
+  body,
+  example = '',
+  speakText,
+  inverted = false,
+  labels,
+} = Astro.props;
+---
+
+<div class:list={['card-actions', { 'is-inverted': inverted }]}>
+  {speakText && (
+    <button
+      type="button"
+      class="action-chip"
+      data-tts-btn
+      data-tts-text={speakText}
+      data-tts-lang={locale}
+      data-listen-label={labels.listen}
+      data-stop-label={labels.stopListening}
+      aria-label={labels.listen}
+      aria-pressed="false"
+      title={labels.listen}
+    >
+      <Icon name="volume" size={16} />
+      <span class="sr-only" data-tts-label>{labels.listen}</span>
+    </button>
+  )}
+  <button
+    type="button"
+    class="action-chip"
+    data-fav-btn
+    data-fav-id={id}
+    data-fav-date={date}
+    data-fav-locale={locale}
+    data-fav-route={routeLocale}
+    data-fav-category={category}
+    data-fav-title={title}
+    data-fav-subtitle={subtitle}
+    data-fav-body={body}
+    data-save-label={labels.save}
+    data-saved-label={labels.saved}
+    aria-label={labels.save}
+    aria-pressed="false"
+    title={labels.save}
+  >
+    <Icon name="bookmark" size={16} />
+  </button>
+  <button
+    type="button"
+    class="action-chip"
+    data-share-btn
+    data-share-anchor={anchor}
+    data-share-category={category}
+    data-share-title={title}
+    data-share-subtitle={subtitle}
+    data-share-body={body}
+    data-share-example={example}
+    aria-label={labels.share}
+    title={labels.share}
+  >
+    <Icon name="share" size={16} />
+  </button>
+</div>
+
+<style>
+  .card-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .action-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid var(--rule-light);
+    border-radius: var(--radius-control);
+    background-color: transparent;
+    color: var(--ink-secondary);
+    cursor: pointer;
+    transition:
+      color var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out),
+      transform var(--dur-fast) var(--ease-out);
+  }
+
+  .action-chip:hover {
+    color: var(--ink-primary);
+    border-color: var(--rule-strong);
+    background-color: var(--surface-sunk);
+  }
+
+  .action-chip:active {
+    transform: scale(0.96);
+  }
+
+  .action-chip.is-active {
+    color: var(--accent);
+    border-color: var(--accent);
+    background-color: var(--accent-soft);
+  }
+
+  /* Inverted contrast for the full-bleed Carbon-Ink Quote Slab */
+  .card-actions.is-inverted .action-chip {
+    border-color: rgba(244, 245, 247, 0.22);
+    color: rgba(244, 245, 247, 0.78);
+    background-color: transparent;
+  }
+
+  .card-actions.is-inverted .action-chip:hover {
+    color: var(--slab-text);
+    border-color: rgba(244, 245, 247, 0.5);
+    background-color: rgba(244, 245, 247, 0.08);
+  }
+
+  .card-actions.is-inverted .action-chip.is-active {
+    color: var(--slab-text);
+    border-color: var(--accent);
+    background-color: var(--accent);
+  }
+</style>

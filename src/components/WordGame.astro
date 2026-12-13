@@ -1,0 +1,377 @@
+---
+import Icon from './Icon.astro';
+import type { DataLocale, UiStrings } from '../lib/i18n';
+
+interface Props {
+  date: string;
+  locale: DataLocale;
+  answer: string;
+  hint: string;
+  ui: UiStrings['wordGame'];
+}
+
+const { date, locale, answer, hint, ui } = Astro.props;
+
+const rows =
+  locale === 'tr-TR'
+    ? [
+        ['E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', 'Ğ', 'Ü'],
+        ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', 'Ş', 'İ'],
+        ['ENTER', 'Z', 'C', 'V', 'B', 'N', 'M', 'Ö', 'Ç', 'BACK'],
+      ]
+    : [
+        ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
+        ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
+        ['ENTER', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', 'BACK'],
+      ];
+---
+
+<article
+  class="wg-stage"
+  data-wordgame-root
+  data-date={date}
+  data-locale={locale}
+  data-answer={answer}
+  data-msg-not-enough={ui.notEnoughLetters}
+  data-msg-won={ui.won}
+  data-msg-lost={ui.lost}
+  data-msg-copy={ui.copyResult}
+  data-msg-copied={ui.copied}
+>
+  <div class="wg-head">
+    <h3 class="wg-title">{ui.title}</h3>
+    <button type="button" class="wg-tool-btn" data-wg-hint-btn aria-label={ui.hint}>
+      <Icon name="lightbulb" size={16} />
+      <span>{ui.hint}</span>
+    </button>
+  </div>
+
+  <p class="wg-hint-box" data-wg-hint-box hidden>{hint}</p>
+
+  <div class="wg-workspace">
+    <div class="wg-grid" data-wg-grid aria-label={ui.title}>
+      {Array.from({ length: 6 }).map(() => (
+        <div class="wg-row">
+          {Array.from({ length: 5 }).map(() => (
+            <div class="wg-tile"></div>
+          ))}
+        </div>
+      ))}
+    </div>
+
+    <div class="wg-controls">
+      <div class="wg-status-row">
+        <span class="wg-status" data-wg-status aria-live="polite"></span>
+        <button type="button" class="wg-copy-btn" data-wg-copy-btn hidden>
+          <Icon name="copy" size={15} />
+          <span>{ui.copyResult}</span>
+        </button>
+      </div>
+
+      <div class="wg-keyboard" role="group" aria-label="Keyboard">
+        {rows.map((row) => (
+          <div class="wg-kb-row">
+            {row.map((key) => {
+              const isWide = key === 'ENTER' || key === 'BACK';
+              const label = key === 'ENTER' ? ui.enter : key === 'BACK' ? ui.backspace : key;
+              return (
+                <button
+                  type="button"
+                  class:list={['wg-key', { 'is-wide': isWide }]}
+                  data-wg-key={key}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+</article>
+
+<style>
+  .wg-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .wg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--rule-light);
+  }
+
+  .wg-title {
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--ink-primary);
+    margin: 0;
+  }
+
+  .wg-tool-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding-inline: 12px;
+    border: 1px solid var(--rule-strong);
+    border-radius: var(--radius-control);
+    background-color: transparent;
+    color: var(--ink-secondary);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      color var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out);
+  }
+
+  .wg-tool-btn:hover {
+    color: var(--ink-primary);
+    background-color: var(--surface-sunk);
+  }
+
+  .wg-hint-box {
+    margin: 0;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--rule-light);
+    font-family: var(--font-serif);
+    font-size: 15px;
+    color: var(--ink-secondary);
+  }
+
+  .wg-workspace {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  @media (min-width: 900px) {
+    .wg-workspace {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      gap: 36px;
+    }
+  }
+
+  .wg-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .wg-row {
+    display: grid;
+    grid-template-columns: repeat(5, 44px);
+    gap: 6px;
+  }
+
+  @media (min-width: 480px) {
+    .wg-row {
+      grid-template-columns: repeat(5, 52px);
+    }
+  }
+
+  .wg-tile {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-tile);
+    border: 1px solid var(--rule-strong);
+    background-color: var(--surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 20px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-primary);
+    user-select: none;
+    transition:
+      border-color var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+
+  @media (min-width: 480px) {
+    .wg-tile {
+      width: 52px;
+      height: 52px;
+      font-size: 22px;
+    }
+  }
+
+  .wg-tile.is-filled {
+    border-color: var(--ink-primary);
+  }
+
+  .wg-tile.is-correct {
+    background-color: var(--ok);
+    border-color: var(--ok);
+    color: #ffffff;
+  }
+
+  .wg-tile.is-present {
+    background-color: var(--warn);
+    border-color: var(--warn);
+    color: #ffffff;
+  }
+
+  .wg-tile.is-absent {
+    background-color: var(--surface-sunk);
+    border-color: var(--rule-light);
+    color: var(--ink-muted);
+  }
+
+  .wg-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    min-width: 0;
+    max-width: 480px;
+  }
+
+  .wg-status-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 36px;
+  }
+
+  .wg-status {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--accent);
+  }
+
+  .wg-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding-inline: 12px;
+    border: 1px solid var(--ink-primary);
+    border-radius: var(--radius-control);
+    background-color: var(--ink-primary);
+    color: var(--bg);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+
+  .wg-copy-btn:hover {
+    opacity: 0.88;
+  }
+
+  .wg-keyboard {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .wg-kb-row {
+    display: flex;
+    justify-content: center;
+    gap: 3px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .wg-key {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 42px;
+    height: 44px;
+    padding: 0 2px;
+    border-radius: var(--radius-control);
+    background-color: var(--surface-sunk);
+    border: 1px solid var(--rule-strong);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out),
+      transform var(--dur-fast) var(--ease-out);
+  }
+
+  .wg-key:hover {
+    border-color: var(--ink-primary);
+  }
+
+  .wg-key:active {
+    transform: scale(0.96);
+  }
+
+  .wg-key.is-wide {
+    flex: 1.85 1 0;
+    max-width: 72px;
+    padding: 0 4px;
+    font-family: var(--font-sans);
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  @media (min-width: 480px) {
+    .wg-kb-row {
+      gap: 4px;
+    }
+
+    .wg-key {
+      font-size: 13px;
+    }
+
+    .wg-key.is-wide {
+      font-size: 11px;
+    }
+  }
+
+  .wg-key.is-correct {
+    background-color: var(--ok);
+    border-color: var(--ok);
+    color: #ffffff;
+  }
+
+  .wg-key.is-present {
+    background-color: var(--warn);
+    border-color: var(--warn);
+    color: #ffffff;
+  }
+
+  .wg-key.is-absent {
+    background-color: transparent;
+    border-color: var(--rule-light);
+    color: var(--ink-muted);
+    opacity: 0.65;
+  }
+</style>
