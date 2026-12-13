@@ -5,6 +5,7 @@ import { getIndex } from '../../lib/data';
 import { foldSearchText } from '../../lib/almanac-utils';
 import {
   formatEditorialDate,
+  getTodayDateForZone,
   isRouteLocale,
   LOCALE_MAP,
   parseDateParts,
@@ -19,7 +20,8 @@ if (!isRouteLocale(locale)) {
 
 const cfg = LOCALE_MAP[locale];
 const ui = UI_STRINGS[locale];
-const index = await getIndex();
+const todayDate = getTodayDateForZone(cfg.timeZone);
+const index = await getIndex(todayDate);
 const entries = index?.entries ?? [];
 const seo = buildStaticPageSeo(locale, 'archive');
 ---

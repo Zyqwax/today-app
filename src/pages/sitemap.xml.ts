@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
-import { getIndex } from '../lib/data';
-import { parseDateParts, ROUTE_LOCALES } from '../lib/i18n';
+import { filterIndexUpTo, getIndex } from '../lib/data';
+import { getTodayDateForZone, LOCALE_MAP, parseDateParts, ROUTE_LOCALES } from '../lib/i18n';
 import { buildCanonicalUrl, buildHreflangs } from '../lib/seo';
 
 function escapeXml(str: string): string {
@@ -38,12 +38,15 @@ ${alternates}
 
 export const GET: APIRoute = async () => {
   const index = await getIndex();
-  const latestDate = index?.latestDate;
-  const dates = index?.dates ?? [];
-
   const blocks: string[] = [];
 
   for (const locale of ROUTE_LOCALES) {
+    const localeIndex = index
+      ? filterIndexUpTo(index, getTodayDateForZone(LOCALE_MAP[locale].timeZone))
+      : null;
+    const latestDate = localeIndex?.latestDate || undefined;
+    const dates = localeIndex?.dates ?? [];
+
     blocks.push(
       renderUrlBlock({
         loc: buildCanonicalUrl(locale),
@@ -61,12 +64,10 @@ export const GET: APIRoute = async () => {
         pagePathSuffix: 'archive/',
       })
     );
-  }
 
-  for (const date of dates) {
-    const parts = parseDateParts(date);
-    const suffix = `${parts.year}/${parts.month}/${parts.day}/`;
-    for (const locale of ROUTE_LOCALES) {
+    for (const date of dates) {
+      const parts = parseDateParts(date);
+      const suffix = `${parts.year}/${parts.month}/${parts.day}/`;
       blocks.push(
         renderUrlBlock({
           loc: buildCanonicalUrl(locale, suffix),

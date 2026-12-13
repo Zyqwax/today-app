@@ -251,8 +251,24 @@ async function fetchJson<T>(relativePath: string): Promise<T | null> {
   return null;
 }
 
-export async function getIndex(): Promise<IndexData | null> {
-  return fetchJson<IndexData>('index.json');
+/**
+ * Filters index entries and dates to those on or before maxDate (YYYY-MM-DD).
+ */
+export function filterIndexUpTo(index: IndexData, maxDate: string): IndexData {
+  const dates = index.dates.filter((d) => d <= maxDate);
+  const entries = index.entries.filter((e) => e.date <= maxDate);
+  return {
+    ...index,
+    latestDate: dates[0] ?? '',
+    dates,
+    entries,
+  };
+}
+
+export async function getIndex(maxDate?: string): Promise<IndexData | null> {
+  const raw = await fetchJson<IndexData>('index.json');
+  if (!raw) return null;
+  return maxDate ? filterIndexUpTo(raw, maxDate) : raw;
 }
 
 export async function getHolidaysForYear(year: number): Promise<HolidayEntry[]> {
@@ -265,13 +281,18 @@ export async function getHolidaysForYear(year: number): Promise<HolidayEntry[]> 
 export async function getDayEdition(
   date: string,
   locale: DataLocale,
-  region: RegionCode
+  region: RegionCode,
+  maxDate?: string
 ): Promise<DayEdition | null> {
+  if (maxDate && date > maxDate) {
+    return null;
+  }
+
   const year = date.slice(0, 4);
   const [shared, localized, index, holidays] = await Promise.all([
     fetchJson<SharedDay>(`days/${year}/${date}/shared.json`),
     fetchJson<LocaleDay>(`days/${year}/${date}/${locale}.json`),
-    getIndex(),
+    getIndex(maxDate),
     getHolidaysForYear(Number(year)),
   ]);
 

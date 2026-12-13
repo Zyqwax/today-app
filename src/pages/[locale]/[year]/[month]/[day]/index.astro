@@ -4,6 +4,7 @@ import DayEditionView from '../../../../../components/DayEditionView.astro';
 import { getDayEdition, getIndex } from '../../../../../lib/data';
 import {
   formatEditorialDate,
+  getTodayDateForZone,
   isRouteLocale,
   LOCALE_MAP,
   parseDateParts,
@@ -23,9 +24,10 @@ if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
 
 const cfg = LOCALE_MAP[locale];
 const ui = UI_STRINGS[locale];
-const edition = await getDayEdition(date, cfg.dataLocale, cfg.region);
-const index = edition ? null : await getIndex();
-const latestDate = index?.latestDate ?? null;
+const todayDate = getTodayDateForZone(cfg.timeZone);
+const edition = await getDayEdition(date, cfg.dataLocale, cfg.region, todayDate);
+const index = edition ? null : await getIndex(todayDate);
+const latestDate = index?.latestDate || null;
 
 Astro.response.headers.set(
   'Cache-Control',

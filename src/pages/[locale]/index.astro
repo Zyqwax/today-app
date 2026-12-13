@@ -20,9 +20,9 @@ const cfg = LOCALE_MAP[locale];
 const ui = UI_STRINGS[locale];
 const todayDate = getTodayDateForZone(cfg.timeZone);
 
-const edition = await getDayEdition(todayDate, cfg.dataLocale, cfg.region);
-const index = edition ? null : await getIndex();
-const latestDate = index?.latestDate ?? null;
+const edition = await getDayEdition(todayDate, cfg.dataLocale, cfg.region, todayDate);
+const index = edition ? null : await getIndex(todayDate);
+const latestDate = index?.latestDate || null;
 
 Astro.response.headers.set(
   'Cache-Control',

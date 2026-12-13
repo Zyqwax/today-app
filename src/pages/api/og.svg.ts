@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getDayEdition } from '../../lib/data';
-import type { DataLocale, RegionCode } from '../../lib/i18n';
+import { getTodayDateForZone, LOCALE_MAP, type DataLocale, type RegionCode } from '../../lib/i18n';
 
 // shortcut: SVG OG image endpoint avoids WASM/font bundling locally; swap to satori+resvg PNG before public social launch since X/WhatsApp crawlers prefer PNG/JPEG.
 
@@ -51,7 +51,13 @@ export const GET: APIRoute = async ({ url }) => {
   const region: RegionCode =
     locale === 'en-US' ? 'US' : locale === 'en-GB' ? 'GB' : 'TR';
 
-  const edition = await getDayEdition(date, locale, region);
+  const timeZone =
+    locale === 'en-US'
+      ? LOCALE_MAP['en-us'].timeZone
+      : locale === 'en-GB'
+        ? LOCALE_MAP['en-gb'].timeZone
+        : LOCALE_MAP.tr.timeZone;
+  const edition = await getDayEdition(date, locale, region, getTodayDateForZone(timeZone));
   const brand = locale === 'tr-TR' ? 'Bugün' : 'Today';
   const rubric = locale === 'tr-TR' ? 'Günün sözcüğü' : 'Word of the day';
   const editionLabel = locale === 'tr-TR' ? 'Günlük Sayı' : 'Daily Edition';
